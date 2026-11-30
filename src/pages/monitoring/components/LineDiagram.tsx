@@ -82,12 +82,14 @@ export const LineDiagram: ({dataLabel, chartData}: IProps) => ReactNode = ({data
             <LineChart
                 dataset={visibleChartData}
                 xAxis={[{
-                    scaleType: "point",
+                    scaleType: "linear",
                     dataKey: "cp",
                     label: "CP",
+                    tickMinStep: 1,
+                    tickMaxStep: 1,
                     labelStyle: axisTextStyle,
                     tickLabelStyle: axisTextStyle,
-                    valueFormatter: (value: string, context: AxisValueFormatterContext) =>
+                    valueFormatter: (value: number, context: AxisValueFormatterContext) =>
                         context.location === 'tooltip' ? `CP: ${value}` : String(value)
                 }]}
                 yAxis={[{label: dataLabel, labelStyle: axisTextStyle, tickLabelStyle: axisTextStyle}]}
