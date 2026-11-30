@@ -74,10 +74,16 @@ export const LineDiagram: ({dataLabel, chartData}: IProps) => ReactNode = ({data
             minHeight: 336,
             [`& .${legendClasses.root}`]: {color: chartForegroundColor},
             [`& .${chartsGridClasses.line}`]: {stroke: "#626262"},
+            // MUI's crispEdges snapping can drop thin vertical SVG lines at some
+            // browser zoom levels / display scales. Keep them anti-aliased instead.
+            [`& .${chartsGridClasses.verticalLine}`]: {
+                stroke: "#626262",
+                shapeRendering: "auto"
+            },
             [`& .${axisClasses.root}`]: {
                 [`& .${axisClasses.line}, & .${axisClasses.tick}`]: {stroke: chartForegroundColor}
             },
-            [`& .${axisClasses.directionY} .${axisClasses.label}`]: {translate: "-12px 0"}
+            [`& .${axisClasses.directionY} .${axisClasses.label}`]: {translate: "-50px 0"}
         }}>
             <LineChart
                 dataset={visibleChartData}
@@ -97,6 +103,7 @@ export const LineDiagram: ({dataLabel, chartData}: IProps) => ReactNode = ({data
                 slotProps={{legend: {labelStyle: {fill: chartForegroundColor}}}}
                 height={chartHeight}
                 grid={{vertical: true, horizontal: true}}
+                margin={{left: 100}}
             >
                 <PlotWidthObserver onChange={setPlotWidth}/>
             </LineChart>
