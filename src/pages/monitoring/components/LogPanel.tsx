@@ -1,5 +1,5 @@
 import {ChangeEvent, Fragment, ReactNode, useEffect, useMemo, useRef, useState} from "react";
-import {Box, Button, FormControlLabel, Stack, Switch, ToggleButton, ToggleButtonGroup, Typography,} from "@mui/material";
+import {Box, Button, FormControlLabel, Slider, Stack, Switch, ToggleButton, ToggleButtonGroup, Typography,} from "@mui/material";
 import {Client, IMessage} from "@stomp/stompjs";
 import {AuthContextProps, useAuth} from "react-oidc-context";
 import {useTranslation} from "react-i18next";
@@ -22,8 +22,11 @@ const LogPanel = ({window}: IProps): ReactNode => {
     const [follow, setFollow] = useState<boolean>(true);
     const [level, setLevel] = useState<string>("INFO");
     const [messages, setMessages] = useState<IMessage[]>([]);
+    const [maxMessages, setMaxMessages] = useState<number>(1000);
+    const [committedMaxMessages, setCommittedMaxMessages] = useState<number>(1000);
     const {user}: AuthContextProps = useAuth();
     const endRef = useRef<HTMLDivElement | null>(null);
+    const maxMessagesRef = useRef<number>(committedMaxMessages);
 
     const filteredMessages = useMemo(() => {
         const minPriority = LOG_LEVEL_PRIORITY[level] || 1;
@@ -61,6 +64,11 @@ const LogPanel = ({window}: IProps): ReactNode => {
         return "#e0e0e0";
     };
 
+    useEffect((): void => {
+        maxMessagesRef.current = committedMaxMessages;
+        setMessages((prevMessages: IMessage[]) => prevMessages.slice(-committedMaxMessages));
+    }, [committedMaxMessages]);
+
     useEffect((): () => void => {
         const client: Client = new Client();
         if (user?.access_token && window.queue) {
@@ -76,11 +84,11 @@ const LogPanel = ({window}: IProps): ReactNode => {
                     `/queue/logs.${window.queue}`,
                     (message: IMessage): void => {
                         message.ack();
-                        setMessages((prevMessages: IMessage[]) => [...prevMessages, message].slice(-1000));
+                        setMessages((prevMessages: IMessage[]) => [...prevMessages, message].slice(-maxMessagesRef.current));
                     }, {
                         "ack": "client-individual",
                         "durable": "true",
-                        "prefetch-count": "1000",
+                        "prefetch-count": String(committedMaxMessages),
                         "x-queue-type": "stream",
                         "x-stream-offset": "first"
                     }
@@ -92,7 +100,7 @@ const LogPanel = ({window}: IProps): ReactNode => {
             client.deactivate().then(() => {
             });
         };
-    }, [window.queue, user?.access_token]);
+    }, [window.queue, user?.access_token, committedMaxMessages]);
 
     useEffect(() => {
         if (endRef.current && follow) {
@@ -154,39 +162,74 @@ const LogPanel = ({window}: IProps): ReactNode => {
                     borderColor: "divider",
                 }}
             >
-                <FormControlLabel
-                    control={
-                        <Switch
-                            size="small"
-                            checked={follow}
-                            onChange={(e: ChangeEvent<HTMLInputElement>) => setFollow(e.target.checked)}
-                        />
-                    }
-                    label={
-                        <Typography variant="caption">
-                            {follow ? t("action.follow", "Follow") : t("action.notFollow", "Paused")}
-                        </Typography>
-                    }
-                />
-
-                <ToggleButtonGroup
-                    size="small"
-                    value={level}
-                    exclusive
-                    onChange={(_, val: string | null) => {
-                        if (val) setLevel(val);
-                    }}
+                <Stack
+                    spacing={2}
+                    direction="row"
+                    alignItems="center"
                 >
-                    <ToggleButton value="INFO" color="info" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
-                        INFO
-                    </ToggleButton>
-                    <ToggleButton value="WARN" color="warning" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
-                        WARN
-                    </ToggleButton>
-                    <ToggleButton value="ERROR" color="error" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
-                        ERROR
-                    </ToggleButton>
-                </ToggleButtonGroup>
+                    <FormControlLabel
+                        control={
+                            <Switch
+                                size="small"
+                                checked={follow}
+                                onChange={(e: ChangeEvent<HTMLInputElement>) => setFollow(e.target.checked)}
+                            />
+                        }
+                        label={
+                            <Typography variant="caption">
+                                {follow ? t("action.follow", "Follow") : t("action.notFollow", "Paused")}
+                            </Typography>
+                        }
+                    />
+                    <ToggleButtonGroup
+                        size="small"
+                        value={level}
+                        exclusive
+                        onChange={(_, val: string | null) => {
+                            if (val) setLevel(val);
+                        }}
+                    >
+                        <ToggleButton value="INFO" color="info" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
+                            INFO
+                        </ToggleButton>
+                        <ToggleButton value="WARN" color="warning" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
+                            WARN
+                        </ToggleButton>
+                        <ToggleButton value="ERROR" color="error" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
+                            ERROR
+                        </ToggleButton>
+                    </ToggleButtonGroup>
+                </Stack>
+
+                <Stack
+                    spacing={1}
+                    direction="row"
+                    alignItems="center"
+                >
+                    <Typography noWrap={true} variant="caption" color="textSecondary">
+                        {t("dialog.header.logPanel.maxMessages", "Max messages")}
+                    </Typography>
+                    <Slider
+                        sx={{width: "120px"}}
+                        aria-label="Max log messages"
+                        size="small"
+                        value={maxMessages}
+                        step={100}
+                        marks={true}
+                        min={100}
+                        max={10000}
+                        valueLabelDisplay="auto"
+                        onChange={(_event, newValue) => setMaxMessages(newValue as number)}
+                        onChangeCommitted={(_event, newValue) => {
+                            const next = newValue as number;
+                            setMaxMessages(next);
+                            setCommittedMaxMessages(next);
+                        }}
+                    />
+                    <Typography variant="caption" sx={{minWidth: 40}}>
+                        {maxMessages}
+                    </Typography>
+                </Stack>
                 <Stack direction="row" spacing={1}>
                     <Button size="small" variant="outlined" onClick={handleDownload} disabled={messages.length === 0}>
                         {t("action.download", "Download")}

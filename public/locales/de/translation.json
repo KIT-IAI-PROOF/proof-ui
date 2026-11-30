@@ -80,7 +80,8 @@
       "confirmCopy": "Möchten Sie dieses Objekt wirklich kopieren?",
       "loadLastUsedWorkflow": "Möchten Sie den letzten Workflow den Sie bearbeitet haben laden?",
       "logs": "Logs",
-      "connectionPanel.maxValues": "Max letzte Einträge"
+      "connectionPanel.maxValues": "Max letzte Einträge",
+      "logPanel.maxMessages": "Max Logmeldungen"
     }
   },
   "error": {
