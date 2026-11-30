@@ -14,7 +14,10 @@ const LOG_LEVEL_PRIORITY: Record<string, number> = {
 
 const DOWNLOAD_QUIET_TIMEOUT_MS = 1500;
 const DOWNLOAD_PREFETCH = "5000";
-const SUBSCRIPTION_DEBOUNCE_MS = 300;
+
+// The raw buffer always retains up to this many messages. The slider only controls
+// how many of them are shown, so adjusting it never re-subscribes or resets the stream.
+const RETAINED_BUFFER_LIMIT = 10000;
 
 type DownloadState =
     | {status: "idle"}
@@ -32,12 +35,9 @@ const LogPanel = ({window}: IProps): ReactNode => {
     const [level, setLevel] = useState<string>("INFO");
     const [messages, setMessages] = useState<IMessage[]>([]);
     const [maxMessages, setMaxMessages] = useState<number>(1000);
-    const [effectiveMaxMessages, setEffectiveMaxMessages] = useState<number>(1000);
     const [downloadState, setDownloadState] = useState<DownloadState>({status: "idle"});
     const {user}: AuthContextProps = useAuth();
     const endRef = useRef<HTMLDivElement | null>(null);
-    const maxMessagesRef = useRef<number>(effectiveMaxMessages);
-    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     const filteredMessages = useMemo(() => {
         const minPriority = LOG_LEVEL_PRIORITY[level] || 1;
@@ -52,7 +52,8 @@ const LogPanel = ({window}: IProps): ReactNode => {
                 const bOffset = b.headers["x-stream-offset"] ? parseInt(b.headers["x-stream-offset"]) : undefined;
                 return (aOffset ?? 0) - (bOffset ?? 0);
             })
-    }, [messages, level]);
+            .slice(-maxMessages)
+    }, [messages, level, maxMessages]);
 
     const handleDownload = (): void => {
         if (downloadState.status === "running") return;
@@ -140,21 +141,6 @@ const LogPanel = ({window}: IProps): ReactNode => {
         return "#e0e0e0";
     };
 
-    useEffect((): (() => void) | void => {
-        if (debounceTimerRef.current !== null) clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = setTimeout(() => {
-            setEffectiveMaxMessages(maxMessages);
-        }, SUBSCRIPTION_DEBOUNCE_MS);
-        return (): void => {
-            if (debounceTimerRef.current !== null) clearTimeout(debounceTimerRef.current);
-        };
-    }, [maxMessages]);
-
-    useEffect((): void => {
-        maxMessagesRef.current = effectiveMaxMessages;
-        setMessages((prevMessages: IMessage[]) => prevMessages.slice(-effectiveMaxMessages));
-    }, [effectiveMaxMessages]);
-
     useEffect((): () => void => {
         const client: Client = new Client();
         if (user?.access_token && window.queue) {
@@ -170,11 +156,11 @@ const LogPanel = ({window}: IProps): ReactNode => {
                     `/queue/logs.${window.queue}`,
                     (message: IMessage): void => {
                         message.ack();
-                        setMessages((prevMessages: IMessage[]) => [...prevMessages, message].slice(-maxMessagesRef.current));
+                        setMessages((prevMessages: IMessage[]) => [...prevMessages, message].slice(-RETAINED_BUFFER_LIMIT));
                     }, {
                         "ack": "client-individual",
                         "durable": "true",
-                        "prefetch-count": String(effectiveMaxMessages),
+                        "prefetch-count": String(RETAINED_BUFFER_LIMIT),
                         "x-queue-type": "stream",
                         "x-stream-offset": "first"
                     }
@@ -186,7 +172,7 @@ const LogPanel = ({window}: IProps): ReactNode => {
             client.deactivate().then(() => {
             });
         };
-    }, [window.queue, user?.access_token, effectiveMaxMessages]);
+    }, [window.queue, user?.access_token]);
 
     useEffect(() => {
         if (endRef.current && follow) {
