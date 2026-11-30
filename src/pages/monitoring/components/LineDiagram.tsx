@@ -76,7 +76,8 @@ export const LineDiagram: ({dataLabel, chartData}: IProps) => ReactNode = ({data
             [`& .${chartsGridClasses.line}`]: {stroke: "#626262"},
             [`& .${axisClasses.root}`]: {
                 [`& .${axisClasses.line}, & .${axisClasses.tick}`]: {stroke: chartForegroundColor}
-            }
+            },
+            [`& .${axisClasses.directionY} .${axisClasses.label}`]: {translate: "-12px 0"}
         }}>
             <LineChart
                 dataset={visibleChartData}
@@ -91,6 +92,7 @@ export const LineDiagram: ({dataLabel, chartData}: IProps) => ReactNode = ({data
                 }]}
                 yAxis={[{label: dataLabel, labelStyle: axisTextStyle, tickLabelStyle: axisTextStyle}]}
                 series={series}
+                slotProps={{legend: {labelStyle: {fill: chartForegroundColor}}}}
                 height={chartHeight}
                 grid={{vertical: true, horizontal: true}}
             >
