@@ -12,6 +12,15 @@ const LOG_LEVEL_PRIORITY: Record<string, number> = {
     ERROR: 3,
 };
 
+const DOWNLOAD_QUIET_TIMEOUT_MS = 1500;
+const DOWNLOAD_PREFETCH = "5000";
+const SUBSCRIPTION_DEBOUNCE_MS = 300;
+
+type DownloadState =
+    | {status: "idle"}
+    | {status: "running"; received: number}
+    | {status: "error"; message: string};
+
 interface IProps {
     window: IWindow;
 }
@@ -23,10 +32,12 @@ const LogPanel = ({window}: IProps): ReactNode => {
     const [level, setLevel] = useState<string>("INFO");
     const [messages, setMessages] = useState<IMessage[]>([]);
     const [maxMessages, setMaxMessages] = useState<number>(1000);
-    const [committedMaxMessages, setCommittedMaxMessages] = useState<number>(1000);
+    const [effectiveMaxMessages, setEffectiveMaxMessages] = useState<number>(1000);
+    const [downloadState, setDownloadState] = useState<DownloadState>({status: "idle"});
     const {user}: AuthContextProps = useAuth();
     const endRef = useRef<HTMLDivElement | null>(null);
-    const maxMessagesRef = useRef<number>(committedMaxMessages);
+    const maxMessagesRef = useRef<number>(effectiveMaxMessages);
+    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     const filteredMessages = useMemo(() => {
         const minPriority = LOG_LEVEL_PRIORITY[level] || 1;
@@ -43,18 +54,83 @@ const LogPanel = ({window}: IProps): ReactNode => {
             })
     }, [messages, level]);
 
-    const handleDownload = () => {
-        if (messages.length === 0) return;
-        const text = messages.map((m) => m.body).join("\n");
-        const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `logs-${window.id}-${new Date().toISOString()}.log`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+    const handleDownload = (): void => {
+        if (downloadState.status === "running") return;
+        if (!user?.access_token || !window.queue) return;
+
+        setDownloadState({status: "running", received: 0});
+
+        const client: Client = new Client();
+        const bodies: string[] = [];
+        let quietTimer: NodeJS.Timeout | null = null;
+        let finished = false;
+        let shouldDownload = true;
+
+        const triggerFileDownload = (text: string): void => {
+            const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `logs-${window.id}-${new Date().toISOString()}.log`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        };
+
+        const finish = (): void => {
+            if (finished) return;
+            finished = true;
+            if (quietTimer !== null) clearTimeout(quietTimer);
+            if (shouldDownload) {
+                triggerFileDownload(bodies.join("\n"));
+                setDownloadState({status: "idle"});
+            }
+            client.deactivate().then(() => {
+            });
+        };
+
+        const scheduleQuietEnd = (): void => {
+            if (quietTimer !== null) clearTimeout(quietTimer);
+            quietTimer = setTimeout(finish, DOWNLOAD_QUIET_TIMEOUT_MS);
+        };
+
+        client.reconnectDelay = 1000;
+        client.brokerURL = DEFAULT_SETTINGS.websocketPath;
+        client.connectHeaders = {"X-ACCESS_TOKEN": user.access_token};
+        client.onConnect = (): void => {
+            client.subscribe(
+                `/queue/logs.${window.queue}`,
+                (message: IMessage): void => {
+                    message.ack();
+                    bodies.push(message.body);
+                    setDownloadState({status: "running", received: bodies.length});
+                    scheduleQuietEnd();
+                }, {
+                    "ack": "client-individual",
+                    "durable": "true",
+                    "prefetch-count": DOWNLOAD_PREFETCH,
+                    "x-queue-type": "stream",
+                    "x-stream-offset": "first"
+                }
+            );
+            // If no message arrives shortly after connecting, there is nothing to download.
+            scheduleQuietEnd();
+        };
+        client.onWebSocketClose = (): void => {
+            if (!finished) scheduleQuietEnd();
+        };
+        client.onStompError = (): void => {
+            shouldDownload = false;
+            setDownloadState({status: "error", message: "downloadError"});
+            finish();
+        };
+        client.activate();
+
+        // Safety net that finalizes the download if the quiet timer is somehow never reached.
+        setTimeout(() => {
+            if (!finished) finish();
+        }, DOWNLOAD_QUIET_TIMEOUT_MS + 5000);
     };
 
     const getLogColor = (body: string, msgLevel?: string): string => {
@@ -64,10 +140,20 @@ const LogPanel = ({window}: IProps): ReactNode => {
         return "#e0e0e0";
     };
 
+    useEffect((): (() => void) | void => {
+        if (debounceTimerRef.current !== null) clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = setTimeout(() => {
+            setEffectiveMaxMessages(maxMessages);
+        }, SUBSCRIPTION_DEBOUNCE_MS);
+        return (): void => {
+            if (debounceTimerRef.current !== null) clearTimeout(debounceTimerRef.current);
+        };
+    }, [maxMessages]);
+
     useEffect((): void => {
-        maxMessagesRef.current = committedMaxMessages;
-        setMessages((prevMessages: IMessage[]) => prevMessages.slice(-committedMaxMessages));
-    }, [committedMaxMessages]);
+        maxMessagesRef.current = effectiveMaxMessages;
+        setMessages((prevMessages: IMessage[]) => prevMessages.slice(-effectiveMaxMessages));
+    }, [effectiveMaxMessages]);
 
     useEffect((): () => void => {
         const client: Client = new Client();
@@ -88,7 +174,7 @@ const LogPanel = ({window}: IProps): ReactNode => {
                     }, {
                         "ack": "client-individual",
                         "durable": "true",
-                        "prefetch-count": String(committedMaxMessages),
+                        "prefetch-count": String(effectiveMaxMessages),
                         "x-queue-type": "stream",
                         "x-stream-offset": "first"
                     }
@@ -100,7 +186,7 @@ const LogPanel = ({window}: IProps): ReactNode => {
             client.deactivate().then(() => {
             });
         };
-    }, [window.queue, user?.access_token, committedMaxMessages]);
+    }, [window.queue, user?.access_token, effectiveMaxMessages]);
 
     useEffect(() => {
         if (endRef.current && follow) {
@@ -221,9 +307,7 @@ const LogPanel = ({window}: IProps): ReactNode => {
                         valueLabelDisplay="auto"
                         onChange={(_event, newValue) => setMaxMessages(newValue as number)}
                         onChangeCommitted={(_event, newValue) => {
-                            const next = newValue as number;
-                            setMaxMessages(next);
-                            setCommittedMaxMessages(next);
+                            setMaxMessages(newValue as number);
                         }}
                     />
                     <Typography variant="caption" sx={{minWidth: 40}}>
@@ -231,15 +315,24 @@ const LogPanel = ({window}: IProps): ReactNode => {
                     </Typography>
                 </Stack>
                 <Stack direction="row" spacing={1}>
-                    <Button size="small" variant="outlined" onClick={handleDownload} disabled={messages.length === 0}>
-                        {t("action.download", "Download")}
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={handleDownload}
+                        disabled={downloadState.status === "running" || !window.queue}
+                    >
+                        {downloadState.status === "running"
+                            ? t("action.downloading", "Downloading {{count}} messages...", {count: downloadState.received})
+                            : downloadState.status === "error"
+                                ? t("action.retry", "Retry")
+                                : t("action.download", "Download")}
                     </Button>
                     <Button
                         size="small"
                         variant="text"
                         color="inherit"
                         onClick={() => setMessages([])}
-                        disabled={messages.length === 0}
+                        disabled={messages.length === 0 || downloadState.status === "running"}
                     >
                         {t("action.clear", "Clear")}
                     </Button>

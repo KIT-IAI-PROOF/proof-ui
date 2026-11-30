@@ -7,6 +7,8 @@
     "reload": "Neu laden",
     "deleteAllExecutions": "Folgende Executions werden ebenfalls gelöscht",
     "download": "Herunterladen",
+    "downloading": "{{count}} Nachrichten werden heruntergeladen...",
+    "retry": "Erneut versuchen",
     "add": "Hinzufügen",
     "addAttachment": "Anhang hinzufügen",
     "addProgram": "Programm hinzufügen",

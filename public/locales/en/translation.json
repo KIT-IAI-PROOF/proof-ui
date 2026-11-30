@@ -7,6 +7,8 @@
     "reload": "Reload",
     "deleteAllExecutions": "Following executions will also be deleted",
     "download": "Download",
+    "downloading": "Downloading {{count}} messages...",
+    "retry": "Retry",
     "add": "Add",
     "addAttachment": "Add Attachment",
     "addProgram": "Add Program",
