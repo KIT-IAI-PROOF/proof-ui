@@ -1,38 +1,25 @@
 #!/bin/sh
 
-ENV_CONFIG="/usr/share/nginx/html/env-config.js"
+CONFIG_FILE="/usr/share/nginx/html/scripts/env-config.js"
 
-# Recreate mapConfig file
-rm -f "$ENV_CONFIG"
-touch "$ENV_CONFIG"
+rm -f "$CONFIG_FILE"
+touch "$CONFIG_FILE"
 
-# Add assignment
-echo "window._env_ = {" >> "$ENV_CONFIG"
+echo "window._env_ = {" >> "$CONFIG_FILE"
 
-# Read each line in .env file
-# Each line represents key=value pairs
 while IFS= read -r line || [ -n "$line" ]; do
-  # Split env variables by character `=`
   case "$line" in
-    *=*)
-      varname=$(printf '%s\n' "$line" | sed 's/=.*//')
-      varvalue=$(printf '%s\n' "$line" | sed 's/^[^=]*=//')
-      ;;
-    *)
-      continue
-      ;;
+    ""|\#*) continue ;;
   esac
-
-  # Read value of current variable if it exists as an environment variable
-  value=$(printenv "$varname")
-
-  # Otherwise use value from .env file
-  if [ -z "$value" ]; then
-    value=$varvalue
+  if printf '%s\n' "$line" | grep -q '='; then
+    varname=$(printf '%s\n' "$line" | sed -e 's/=.*//')
+    varvalue=$(printf '%s\n' "$line" | sed -e 's/^[^=]*=//')
+  else
+    continue
   fi
-
-  # Append configuration property to JS file
-  echo "  $varname: \"$value\"," >> "$ENV_CONFIG"
+  value=$(printenv "$varname")
+  [ -z "$value" ] && value=$varvalue
+  echo "  $varname: \"$value\"," >> "$CONFIG_FILE"
 done < "/.env"
 
-echo "}" >> "$ENV_CONFIG"
+echo "}" >> "$CONFIG_FILE"
