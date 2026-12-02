@@ -7,6 +7,8 @@
     "reload": "Neu laden",
     "deleteAllExecutions": "Folgende Executions werden ebenfalls gelöscht",
     "download": "Herunterladen",
+    "downloading": "{{count}} Nachrichten werden heruntergeladen...",
+    "retry": "Erneut versuchen",
     "add": "Hinzufügen",
     "addAttachment": "Anhang hinzufügen",
     "addProgram": "Programm hinzufügen",
@@ -81,7 +83,8 @@
       "confirmCopy": "Möchten Sie dieses Objekt wirklich kopieren?",
       "loadLastUsedWorkflow": "Möchten Sie den letzten Workflow den Sie bearbeitet haben laden?",
       "logs": "Logs",
-      "connectionPanel.maxValues": "Max letzte Einträge"
+      "connectionPanel.maxValues": "Max letzte Einträge",
+      "logPanel.maxMessages": "Max Logmeldungen"
     }
   },
   "error": {
