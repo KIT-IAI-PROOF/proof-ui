@@ -100,7 +100,19 @@ export const LineDiagram: ({dataLabel, chartData}: IProps) => ReactNode = ({data
                 }]}
                 yAxis={[{label: dataLabel, labelStyle: axisTextStyle, tickLabelStyle: axisTextStyle}]}
                 series={series}
-                slotProps={{legend: {labelStyle: {fill: chartForegroundColor}}}}
+                slotProps={{
+                    legend: {labelStyle: {fill: chartForegroundColor}},
+                    popper: {sx: {zIndex: 2000}},
+                    axisContent: {
+                        sx: {
+                            backgroundColor: "#121212",
+                            color: "#fff",
+                            "& .MuiChartsTooltip-cell": {color: "#fff"},
+                            "& .MuiTypography-root": {color: "#fff"},
+                            "& thead td": {borderColor: "#626262"},
+                        },
+                    }
+                }}
                 height={chartHeight}
                 grid={{vertical: true, horizontal: true}}
                 margin={{left: 100}}
