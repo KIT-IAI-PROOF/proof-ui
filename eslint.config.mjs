@@ -7,24 +7,29 @@ import tseslint from 'typescript-eslint';
 import reactQuery from '@tanstack/eslint-plugin-query';
 
 export default [
+    {
+        ignores: ["build", "dist", "dev-dist", "public/env-config.js", "src/routeTree.gen.ts"],
+    },
     eslint.configs.recommended,
     ...tseslint.configs.recommended,
+    ...reactQuery.configs["flat/recommended"],
     {
         languageOptions: {
             ecmaVersion: 2020,
-            globals: globals.browser,
+            globals: {
+                ...globals.node,
+                ...globals.browser,
+            },
             parserOptions: {
-                project: ['./tsconfig.node.json', './tsconfig.app.json'],
+                project: ["./tsconfig.json"],
                 tsconfigRootDir: import.meta.dirname,
             },
         },
         settings: {react: {version: '18.3'}},
-        ignores: ['dist', 'dev-dist'],
-        files: ['**/*.{ts,tsx}'],
+        files: ["**/*.{ts,tsx,js,jsx}"],
         plugins: {
             'react-hooks': reactHooks,
             'react-refresh': reactRefresh,
-            '@tanstack/query': reactQuery,
             'react': react,
         },
         rules: {

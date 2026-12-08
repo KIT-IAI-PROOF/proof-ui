@@ -5,4 +5,8 @@ export interface ISettings {
     websocketPath: string;
     version: string;
     silentMode: boolean;
+    baseUrlKeycloak: string;
+    keycloakClient: string;
+    redirectUri: string;
+
 }
