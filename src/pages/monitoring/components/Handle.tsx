@@ -133,33 +133,69 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                         <Stack direction={"row"} alignItems={"center"} spacing={1}>
                             {
                                 handle.type === InputDetailTypeEnum.FileName &&
-                                <Autocomplete
-                                    size={"small"}
-                                    fullWidth={true}
-                                    freeSolo={true}
-                                    multiple={false}
-                                    value={execStartValues[handle.id!] ?? (handle as any)?.startValue ?? ""}
-                                    options={files ?? []}
-                                    onInputChange={(_event: SyntheticEvent<Element, Event>, value: string | null): void => {
-                                        if (value && value !== "") {
-                                            addExecStartValue(handle.id!, value)
-                                        } else {
-                                            removeKeyFromExecStartValues(handle.id!)
-                                        }
-                                    }}
-                                    renderInput={(params: AutocompleteRenderInputParams) => <TextField
-                                        {...params}
-                                        label={t("word.startValue")}
-                                        required={handle.required}
-                                        error={handle.required && missingRequiredFields.includes(handle.id!)}
-                                        helperText={
-                                            handle.required && missingRequiredFields.includes(handle.id!)
-                                                ? t("word.required")
-                                                : ""
+                                <>
+                                    <Autocomplete
+                                        size={"small"}
+                                        fullWidth={true}
+                                        freeSolo={true}
+                                        multiple={false}
+                                        value={execStartValues[handle.id!] ?? (handle as any)?.startValue ?? ""}
+                                        options={files ?? []}
+                                        onInputChange={(_event: SyntheticEvent<Element, Event>, value: string | null): void => {
+                                            if (value && value !== "") {
+                                                addExecStartValue(handle.id!, value)
+                                            } else {
+                                                removeKeyFromExecStartValues(handle.id!)
+                                            }
+                                        }}
+                                        renderInput={(params: AutocompleteRenderInputParams) => <TextField
+                                            {...params}
+                                            label={t("word.startValue")}
+                                            required={handle.required}
+                                            error={handle.required && missingRequiredFields.includes(handle.id!)}
+                                            helperText={
+                                                handle.required && missingRequiredFields.includes(handle.id!)
+                                                    ? t("word.required")
+                                                    : ""
+                                            }
+                                        />
                                         }
                                     />
-                                    }
-                                />
+                                    <Stack direction={"row"} alignItems={"center"}>
+                                        <input
+                                            id={`file-start-${handle.id}`}
+                                            type={"file"}
+                                            onChange={async (event: any): Promise<void> => {
+                                                const file: File = event.target.files[0];
+                                                const result: string = await fileService.uploadFile(file, "userdata", undefined);
+                                                if (result && result !== "") {
+                                                    addExecStartValue(handle.id!, result)
+                                                }
+                                            }}
+                                            multiple={false}
+                                            style={{display: "none"}}
+                                        />
+                                        <label
+                                            htmlFor={`file-start-${handle.id}`}
+                                            style={{
+                                                cursor: "pointer",
+                                                color: theme.palette.primary.main,
+                                                border: "1px solid " + theme.palette.primary.main,
+                                                padding: "5px 20px",
+                                                borderRadius: "4px",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                whiteSpace: "nowrap",
+                                            }}
+                                        >
+                                            <Stack direction={"row"} spacing={1}>
+                                                <Typography variant={"body1"}>
+                                                    Browse...
+                                                </Typography>
+                                            </Stack>
+                                        </label>
+                                    </Stack>
+                                </>
                             }
                             {
                                 (handle.type === InputDetailTypeEnum.String || handle.type === InputDetailTypeEnum.Float || handle.type === InputDetailTypeEnum.Integer) &&
@@ -242,34 +278,71 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                     <Stack direction={"row"} alignItems={"center"} spacing={1}>
                         {
                             handle.type === InputDetailTypeEnum.FileName &&
-                            <Autocomplete
-                                size={"small"}
-                                fullWidth={true}
-                                freeSolo={true}
-                                multiple={false}
-                                value={showLeftColumn ? (execDefaultValues[handle.id!] ?? "") : (execParameters[handle.id!] ?? handle.defaultValue ?? "")}
-                                options={files ?? []}
-                                onInputChange={(_event: SyntheticEvent<Element, Event>, value: string | null): void => {
-                                    if (value && value !== "") {
-                                        if (showLeftColumn) addExecDefaultValue(handle.id!, value)
-                                        else addExecParameter(handle.id!, value)
-                                    } else {
-                                        if (showLeftColumn) removeKeyFromExecDefaultValues(handle.id!)
-                                        else removeKeyFromExecParameters(handle.id!)
-                                    }
-                                }}
-                                renderInput={(params: AutocompleteRenderInputParams) => <TextField
-                                    {...params}
-                                    required={handle.required}
-                                    error={handle.required && missingRequiredFields.includes(handle.id!)}
-                                    helperText={
-                                        handle.required && missingRequiredFields.includes(handle.id!)
-                                            ? t("word.required")
-                                            : ""
+                            <>
+                                <Autocomplete
+                                    size={"small"}
+                                    fullWidth={true}
+                                    freeSolo={true}
+                                    multiple={false}
+                                    value={showLeftColumn ? (execDefaultValues[handle.id!] ?? "") : (execParameters[handle.id!] ?? handle.defaultValue ?? "")}
+                                    options={files ?? []}
+                                    onInputChange={(_event: SyntheticEvent<Element, Event>, value: string | null): void => {
+                                        if (value && value !== "") {
+                                            if (showLeftColumn) addExecDefaultValue(handle.id!, value)
+                                            else addExecParameter(handle.id!, value)
+                                        } else {
+                                            if (showLeftColumn) removeKeyFromExecDefaultValues(handle.id!)
+                                            else removeKeyFromExecParameters(handle.id!)
+                                        }
+                                    }}
+                                    renderInput={(params: AutocompleteRenderInputParams) => <TextField
+                                        {...params}
+                                        required={handle.required}
+                                        error={handle.required && missingRequiredFields.includes(handle.id!)}
+                                        helperText={
+                                            handle.required && missingRequiredFields.includes(handle.id!)
+                                                ? t("word.required")
+                                                : ""
+                                        }
+                                    />
                                     }
                                 />
-                                }
-                            />
+                                <Stack direction={"row"} alignItems={"center"}>
+                                    <input
+                                        id={`file-${handle.id}`}
+                                        type={"file"}
+                                        onChange={async (event: any): Promise<void> => {
+                                            const file: File = event.target.files[0];
+                                            const result: string = await fileService.uploadFile(file, "userdata", undefined);
+                                            if (result && result !== "") {
+                                                if (showLeftColumn) addExecDefaultValue(handle.id!, result)
+                                                else addExecParameter(handle.id!, result)
+                                            }
+                                        }}
+                                        multiple={false}
+                                        style={{display: "none"}}
+                                    />
+                                    <label
+                                        htmlFor={`file-${handle.id}`}
+                                        style={{
+                                            cursor: "pointer",
+                                            color: theme.palette.primary.main,
+                                            border: "1px solid " + theme.palette.primary.main,
+                                            padding: "5px 20px",
+                                            borderRadius: "4px",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            whiteSpace: "nowrap",
+                                        }}
+                                    >
+                                        <Stack direction={"row"} spacing={1}>
+                                            <Typography variant={"body1"}>
+                                                Browse...
+                                            </Typography>
+                                        </Stack>
+                                    </label>
+                                </Stack>
+                            </>
                         }
                         {
                             (handle.type === InputDetailTypeEnum.String || handle.type === InputDetailTypeEnum.Float || handle.type === InputDetailTypeEnum.Integer) &&
