@@ -1,12 +1,12 @@
 import {AuthProviderProps} from "react-oidc-context";
 import {OidcClientSettings, User, WebStorageStateStore} from "oidc-client-ts";
+import {DEFAULT_SETTINGS} from "./settings.ts";
 
 export const authConfig: AuthProviderProps = {
-    //authority: "http://localhost:8080/realms/proof",
-    authority: "https://proof-resur-keycloak.cloud.iai.kit.edu/realms/proof",
-    client_id: "proof-public",
-    redirect_uri: window.location.href,
-    post_logout_redirect_uri: window.location.href,
+    authority: DEFAULT_SETTINGS.baseUrlKeycloak,
+    client_id: DEFAULT_SETTINGS.keycloakClient,
+    redirect_uri: DEFAULT_SETTINGS.redirectUri,
+    post_logout_redirect_uri: DEFAULT_SETTINGS.redirectUri,
     response_type: "code",
     response_mode: "query",
     scope: "openid profile roles",
