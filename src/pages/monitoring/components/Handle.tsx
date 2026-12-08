@@ -135,7 +135,6 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                             removeKeyFromExecStartValues(handle.id!)
                                         }
                                     }}
-                                    label={t("word.startValue")}
                                     required={handle.required}
                                     error={handle.required && missingRequiredFields.includes(handle.id!)}
                                     helperText={
