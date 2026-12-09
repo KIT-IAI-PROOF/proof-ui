@@ -1,11 +1,31 @@
 {
-  "files": [],
-  "references": [
-    {
-      "path": "./tsconfig.app.json"
+    "compilerOptions": {
+        "target": "ESNext",
+        "lib": ["dom", "dom.iterable", "esnext"],
+        "allowJs": true,
+        "skipLibCheck": true,
+        "esModuleInterop": true,
+        "allowSyntheticDefaultImports": true,
+        "strict": true,
+        "allowImportingTsExtensions": true,
+        "forceConsistentCasingInFileNames": true,
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "isolatedModules": true,
+        "noEmit": true,
+        "noFallthroughCasesInSwitch": true,
+        "jsx": "react-jsx",
+        "types": ["vite/client", "vite-plugin-svgr/client"]
     },
-    {
-      "path": "./tsconfig.node.json"
-    }
-  ]
+    "include": [
+        "src",
+        "public/scripts/banner.js",
+        "public/scripts/env-config.js",
+        "vite.config.ts",
+        "pwa-assets.config.ts",
+        "i18next.config.ts",
+        "vite-env.d.ts",
+        "eslint.config.js"
+    ]
 }
