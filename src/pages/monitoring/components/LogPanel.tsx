@@ -1,5 +1,5 @@
 import {ChangeEvent, Fragment, ReactNode, useEffect, useMemo, useRef, useState} from "react";
-import {Box, Button, FormControlLabel, Stack, Switch, ToggleButton, ToggleButtonGroup, Typography,} from "@mui/material";
+import {Box, Button, FormControlLabel, Slider, Stack, Switch, ToggleButton, ToggleButtonGroup, Typography,} from "@mui/material";
 import {Client, IMessage} from "@stomp/stompjs";
 import {AuthContextProps, useAuth} from "react-oidc-context";
 import {useTranslation} from "react-i18next";
@@ -12,6 +12,18 @@ const LOG_LEVEL_PRIORITY: Record<string, number> = {
     ERROR: 3,
 };
 
+const DOWNLOAD_QUIET_TIMEOUT_MS = 1500;
+const DOWNLOAD_PREFETCH = "5000";
+
+// The raw buffer always retains up to this many messages. The slider only controls
+// how many of them are shown, so adjusting it never re-subscribes or resets the stream.
+const RETAINED_BUFFER_LIMIT = 10000;
+
+type DownloadState =
+    | {status: "idle"}
+    | {status: "running"; received: number}
+    | {status: "error"; message: string};
+
 interface IProps {
     window: IWindow;
 }
@@ -22,6 +34,8 @@ const LogPanel = ({window}: IProps): ReactNode => {
     const [follow, setFollow] = useState<boolean>(true);
     const [level, setLevel] = useState<string>("INFO");
     const [messages, setMessages] = useState<IMessage[]>([]);
+    const [maxMessages, setMaxMessages] = useState<number>(1000);
+    const [downloadState, setDownloadState] = useState<DownloadState>({status: "idle"});
     const {user}: AuthContextProps = useAuth();
     const endRef = useRef<HTMLDivElement | null>(null);
 
@@ -38,20 +52,86 @@ const LogPanel = ({window}: IProps): ReactNode => {
                 const bOffset = b.headers["x-stream-offset"] ? parseInt(b.headers["x-stream-offset"]) : undefined;
                 return (aOffset ?? 0) - (bOffset ?? 0);
             })
-    }, [messages, level]);
+            .slice(-maxMessages)
+    }, [messages, level, maxMessages]);
 
-    const handleDownload = () => {
-        if (messages.length === 0) return;
-        const text = messages.map((m) => m.body).join("\n");
-        const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `logs-${window.id}-${new Date().toISOString()}.log`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+    const handleDownload = (): void => {
+        if (downloadState.status === "running") return;
+        if (!user?.access_token || !window.queue) return;
+
+        setDownloadState({status: "running", received: 0});
+
+        const client: Client = new Client();
+        const bodies: string[] = [];
+        let quietTimer: NodeJS.Timeout | null = null;
+        let finished = false;
+        let shouldDownload = true;
+
+        const triggerFileDownload = (text: string): void => {
+            const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `logs-${window.id}-${new Date().toISOString()}.log`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        };
+
+        const finish = (): void => {
+            if (finished) return;
+            finished = true;
+            if (quietTimer !== null) clearTimeout(quietTimer);
+            if (shouldDownload) {
+                triggerFileDownload(bodies.join("\n"));
+                setDownloadState({status: "idle"});
+            }
+            client.deactivate().then(() => {
+            });
+        };
+
+        const scheduleQuietEnd = (): void => {
+            if (quietTimer !== null) clearTimeout(quietTimer);
+            quietTimer = setTimeout(finish, DOWNLOAD_QUIET_TIMEOUT_MS);
+        };
+
+        client.reconnectDelay = 1000;
+        client.brokerURL = DEFAULT_SETTINGS.websocketPath;
+        client.connectHeaders = {"X-ACCESS_TOKEN": user.access_token};
+        client.onConnect = (): void => {
+            client.subscribe(
+                `/queue/logs.${window.queue}`,
+                (message: IMessage): void => {
+                    message.ack();
+                    bodies.push(message.body);
+                    setDownloadState({status: "running", received: bodies.length});
+                    scheduleQuietEnd();
+                }, {
+                    "ack": "client-individual",
+                    "durable": "true",
+                    "prefetch-count": DOWNLOAD_PREFETCH,
+                    "x-queue-type": "stream",
+                    "x-stream-offset": "first"
+                }
+            );
+            // If no message arrives shortly after connecting, there is nothing to download.
+            scheduleQuietEnd();
+        };
+        client.onWebSocketClose = (): void => {
+            if (!finished) scheduleQuietEnd();
+        };
+        client.onStompError = (): void => {
+            shouldDownload = false;
+            setDownloadState({status: "error", message: "downloadError"});
+            finish();
+        };
+        client.activate();
+
+        // Safety net that finalizes the download if the quiet timer is somehow never reached.
+        setTimeout(() => {
+            if (!finished) finish();
+        }, DOWNLOAD_QUIET_TIMEOUT_MS + 5000);
     };
 
     const getLogColor = (body: string, msgLevel?: string): string => {
@@ -76,11 +156,11 @@ const LogPanel = ({window}: IProps): ReactNode => {
                     `/queue/logs.${window.queue}`,
                     (message: IMessage): void => {
                         message.ack();
-                        setMessages((prevMessages: IMessage[]) => [...prevMessages, message].slice(-1000));
+                        setMessages((prevMessages: IMessage[]) => [...prevMessages, message].slice(-RETAINED_BUFFER_LIMIT));
                     }, {
                         "ack": "client-individual",
                         "durable": "true",
-                        "prefetch-count": "1000",
+                        "prefetch-count": String(RETAINED_BUFFER_LIMIT),
                         "x-queue-type": "stream",
                         "x-stream-offset": "first"
                     }
@@ -154,49 +234,91 @@ const LogPanel = ({window}: IProps): ReactNode => {
                     borderColor: "divider",
                 }}
             >
-                <FormControlLabel
-                    control={
-                        <Switch
-                            size="small"
-                            checked={follow}
-                            onChange={(e: ChangeEvent<HTMLInputElement>) => setFollow(e.target.checked)}
-                        />
-                    }
-                    label={
-                        <Typography variant="caption">
-                            {follow ? t("action.follow", "Follow") : t("action.notFollow", "Paused")}
-                        </Typography>
-                    }
-                />
-
-                <ToggleButtonGroup
-                    size="small"
-                    value={level}
-                    exclusive
-                    onChange={(_, val: string | null) => {
-                        if (val) setLevel(val);
-                    }}
+                <Stack
+                    spacing={2}
+                    direction="row"
+                    alignItems="center"
                 >
-                    <ToggleButton value="INFO" color="info" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
-                        INFO
-                    </ToggleButton>
-                    <ToggleButton value="WARN" color="warning" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
-                        WARN
-                    </ToggleButton>
-                    <ToggleButton value="ERROR" color="error" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
-                        ERROR
-                    </ToggleButton>
-                </ToggleButtonGroup>
+                    <FormControlLabel
+                        control={
+                            <Switch
+                                size="small"
+                                checked={follow}
+                                onChange={(e: ChangeEvent<HTMLInputElement>) => setFollow(e.target.checked)}
+                            />
+                        }
+                        label={
+                            <Typography variant="caption">
+                                {follow ? t("action.follow", "Follow") : t("action.notFollow", "Paused")}
+                            </Typography>
+                        }
+                    />
+                    <ToggleButtonGroup
+                        size="small"
+                        value={level}
+                        exclusive
+                        onChange={(_, val: string | null) => {
+                            if (val) setLevel(val);
+                        }}
+                    >
+                        <ToggleButton value="INFO" color="info" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
+                            INFO
+                        </ToggleButton>
+                        <ToggleButton value="WARN" color="warning" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
+                            WARN
+                        </ToggleButton>
+                        <ToggleButton value="ERROR" color="error" sx={{px: 1.5, py: 0.25, fontSize: "0.75rem"}}>
+                            ERROR
+                        </ToggleButton>
+                    </ToggleButtonGroup>
+                </Stack>
+
+                <Stack
+                    spacing={1}
+                    direction="row"
+                    alignItems="center"
+                >
+                    <Typography noWrap={true} variant="caption" color="textSecondary">
+                        {t("dialog.header.logPanel.maxMessages", "Max messages")}
+                    </Typography>
+                    <Slider
+                        sx={{width: "120px"}}
+                        aria-label="Max log messages"
+                        size="small"
+                        value={maxMessages}
+                        step={100}
+                        marks={true}
+                        min={100}
+                        max={10000}
+                        valueLabelDisplay="auto"
+                        onChange={(_event, newValue) => setMaxMessages(newValue as number)}
+                        onChangeCommitted={(_event, newValue) => {
+                            setMaxMessages(newValue as number);
+                        }}
+                    />
+                    <Typography variant="caption" sx={{minWidth: 40}}>
+                        {maxMessages}
+                    </Typography>
+                </Stack>
                 <Stack direction="row" spacing={1}>
-                    <Button size="small" variant="outlined" onClick={handleDownload} disabled={messages.length === 0}>
-                        {t("action.download", "Download")}
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={handleDownload}
+                        disabled={downloadState.status === "running" || !window.queue}
+                    >
+                        {downloadState.status === "running"
+                            ? t("action.downloading", "Downloading {{count}} messages...", {count: downloadState.received})
+                            : downloadState.status === "error"
+                                ? t("action.retry", "Retry")
+                                : t("action.download", "Download")}
                     </Button>
                     <Button
                         size="small"
                         variant="text"
                         color="inherit"
                         onClick={() => setMessages([])}
-                        disabled={messages.length === 0}
+                        disabled={messages.length === 0 || downloadState.status === "running"}
                     >
                         {t("action.clear", "Clear")}
                     </Button>

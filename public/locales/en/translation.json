@@ -7,6 +7,8 @@
     "reload": "Reload",
     "deleteAllExecutions": "Following executions will also be deleted",
     "download": "Download",
+    "downloading": "Downloading {{count}} messages...",
+    "retry": "Retry",
     "add": "Add",
     "addAttachment": "Add Attachment",
     "addProgram": "Add Program",
@@ -81,7 +83,8 @@
       "confirmCopy": "Do you really want to copy this item?",
       "loadLastUsedWorkflow": "Would you like to load the last workflow you edited?",
       "logs": "Logs",
-      "connectionPanel.maxValues": "Max last entries"
+      "connectionPanel.maxValues": "Max last entries",
+      "logPanel.maxMessages": "Max log messages"
     }
   },
   "error": {
