@@ -22,13 +22,19 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
     const theme: Theme = useTheme();
     const {t} = useTranslation();
 
-    const staticInputs: { [blockId: string]: InputDetail[] }[] = execution.workflow?.blocks?.map((block) => ({
-            [block.label!]: block.inputs?.filter((input) => input.communicationType?.includes("STATIC") && execution.execParameters && Object.keys(execution.execParameters || {}).includes(input.id!)) || []
+    const staticInputs: { [blockId: string]: { displayLabel: string, parameters: InputDetail[] } }[] = execution.workflow?.blocks?.map((block) => ({
+            [block.id!]: {
+                displayLabel: `${block.label} (${block.index})`,
+                parameters: block.inputs?.filter((input) => input.communicationType?.includes("STATIC") && execution.execParameters && Object.keys(execution.execParameters || {}).includes(input.id!)) || []
+            }
         })
     ) || []
 
-    const nonStaticInputs: { [blockId: string]: InputDetail[] }[] = execution.workflow?.blocks?.map((block) => ({
-            [block.label!]: block.inputs?.filter((input) => !input.communicationType?.includes("_STATIC") && !input.communicationType?.includes("STATIC")) || []
+    const nonStaticInputs: { [blockId: string]: { displayLabel: string, inputs: InputDetail[] } }[] = execution.workflow?.blocks?.map((block) => ({
+            [block.id!]: {
+                displayLabel: `${block.label} (${block.index})`,
+                inputs: block.inputs?.filter((input) => !input.communicationType?.includes("_STATIC") && !input.communicationType?.includes("STATIC")) || []
+            }
         })
     ) || []
 
@@ -137,12 +143,12 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
                                                 </Typography>
                                                 :
                                                 staticInputs.flatMap((block: {
-                                                    [blockId: string]: InputDetail[]
+                                                    [blockId: string]: { displayLabel: string, parameters: InputDetail[] }
                                                 }): ReactNode[] =>
                                                     Object.entries(block)
-                                                        .map(([blockLabel, inputs]: [string, InputDetail[]]): ReactNode =>
-                                                            inputs.length > 0 ? (
-                                                                <Paper key={blockLabel} elevation={1}>
+                                                        .map(([blockId, {displayLabel, parameters}]: [string, { displayLabel: string, parameters: InputDetail[] }]): ReactNode =>
+                                                            parameters.length > 0 ? (
+                                                                <Paper key={blockId} elevation={1}>
                                                                     <Grid
                                                                         container={true}
                                                                         marginBottom={1}
@@ -162,7 +168,7 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
                                                                                         minWidth: 0
                                                                                     }}
                                                                                 >
-                                                                                    {blockLabel}
+                                                                                    {displayLabel}
                                                                                 </Typography>
                                                                                 <Tooltip
                                                                                     title={t("tooltip.blockLabel")}
@@ -175,7 +181,7 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
                                                                                 </Tooltip>
                                                                             </Stack>
                                                                         </Grid>
-                                                                        {inputs.map((input: InputDetail, index: number): ReactNode =>
+                                                                        {parameters.map((input: InputDetail, index: number): ReactNode =>
                                                                             <Fragment key={index}>
                                                                                 <Grid paddingLeft={2} size={5}>
                                                                                     <Stack
@@ -280,10 +286,10 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
                                         </AccordionSummary>
                                         <AccordionDetails>
                                             {nonStaticInputs.map((block: {
-                                                    [blockId: string]: InputDetail[]
+                                                    [blockId: string]: { displayLabel: string, inputs: InputDetail[] }
                                                 }): ReactNode[] =>
                                                     Object.entries(block)
-                                                        .map(([blockLabel, inputs]: [string, InputDetail[]]): ReactNode => {
+                                                        .map(([blockId, {displayLabel, inputs}]: [string, { displayLabel: string, inputs: InputDetail[] }]): ReactNode => {
                                                             // Filter inputs based on checkbox state
                                                             const filteredInputs = showOnlyWithValues
                                                                 ? inputs.filter((input) =>
@@ -297,13 +303,13 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
                                                                 return null;
                                                             }
                                                             return (
-                                                                <Paper key={blockLabel} elevation={1}>
+                                                                <Paper key={blockId} elevation={1}>
                                                                     <Grid
                                                                         container={true}
                                                                         marginBottom={1}
                                                                         padding={2}
                                                                     >
-                                                                        <Fragment key={blockLabel}>
+                                                                        <Fragment key={blockId}>
                                                                             <Grid size={4}>
                                                                                 <Stack direction={"row"}
                                                                                        alignItems={"center"}>
@@ -318,7 +324,7 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
                                                                                             minWidth: 0
                                                                                         }}
                                                                                     >
-                                                                                        {blockLabel}
+                                                                                        {displayLabel}
                                                                                     </Typography>
                                                                                     <Tooltip
                                                                                         title={t("tooltip.blockLabel")}
