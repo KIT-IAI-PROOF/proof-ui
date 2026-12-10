@@ -1,12 +1,10 @@
-import React, {ChangeEvent, Dispatch, Fragment, MutableRefObject, ReactNode, SetStateAction, SyntheticEvent, useCallback, useContext,} from "react";
+import React, {ChangeEvent, Dispatch, Fragment, MutableRefObject, ReactNode, SetStateAction, useCallback, useContext,} from "react";
 import {InputDetail, InputDetailCommunicationTypeEnum, InputDetailPhaseEnum, InputDetailTypeEnum, OutputDetailPhaseEnum} from "@kit-iai-proof/proof-config-manager-client";
 import {
     Accordion,
     AccordionDetails,
     AccordionSummary,
     Alert,
-    Autocomplete,
-    AutocompleteRenderInputParams,
     Box,
     Button,
     FormControl,
@@ -30,14 +28,13 @@ import {IAppContext} from "../../../../provider/AppProvider.tsx";
 import {AppContext} from "../../../../provider/AppContext.tsx";
 import {useTranslation} from "react-i18next";
 import {Info} from "@mui/icons-material";
-import {useQuery} from "@tanstack/react-query";
 import CodeMirror from "@uiw/react-codemirror";
 import {json} from "@codemirror/lang-json";
 import {jsonSyntaxLinter} from "../../../../utils/linter/jsonSyntaxLinter.ts";
 import {EditorView} from "@codemirror/view";
 import {oneDark} from "@codemirror/theme-one-dark";
 import {githubLight} from "@uiw/codemirror-theme-github";
-import {fileService} from "../../../../services/instances.ts";
+import FileNameInput from "../../../../app/components/FileNameInput.tsx";
 
 interface IProps {
     inputs: InputDetail[] | undefined;
@@ -73,13 +70,6 @@ const InputsPanel = ({
             [key]: value
         }))
     }, [setJsonError]);
-
-    const {data: files} = useQuery({
-        queryKey: ['files'],
-        queryFn: async ({signal}) => {
-            return await fileService.listFiles("userdata", signal);
-        }
-    });
 
     return (
         <Fragment>
@@ -512,14 +502,10 @@ const InputsPanel = ({
                                             handle.type === InputDetailTypeEnum.FileName &&
                                             <Stack spacing={1} flex={1} direction={"row"} alignItems={"center"}
                                                    justifyContent={"center"} paddingBottom={2}>
-                                                <Autocomplete
-                                                    size={"small"}
-                                                    fullWidth={true}
-                                                    freeSolo={true}
-                                                    multiple={false}
+                                                <FileNameInput
+                                                    idKey={`start-${index}`}
                                                     value={handle.startValue ?? ""}
-                                                    options={files ?? []}
-                                                    onChange={(_event: SyntheticEvent<Element, Event>, value: string | null): void => {
+                                                    onChange={(value: string | null): void => {
                                                         setInputs(inputs!.map((th: InputDetail, i): InputDetail =>
                                                             index === i ? {
                                                                 ...th,
@@ -528,51 +514,8 @@ const InputsPanel = ({
                                                         ));
                                                         if (!hasUnsavedChanges) updateHasUnsavedChanges(true)
                                                     }}
-                                                    renderInput={(params: AutocompleteRenderInputParams) =>
-                                                        <TextField
-                                                            label={t("word.startValue")}
-                                                            {...params}
-                                                            required={false}
-                                                        />
-                                                    }
+                                                    label={t("word.startValue")}
                                                 />
-                                                <Stack direction={"row"} alignItems={"center"}>
-                                                    <input
-                                                        id={"file-start"}
-                                                        type={"file"}
-                                                        onChange={async (event: any): Promise<void> => {
-                                                            const file: File = event.target.files[0];
-                                                            const result: string = await fileService.uploadFile(file, "userdata", undefined);
-                                                            setInputs(inputs!.map((th: InputDetail, i): InputDetail =>
-                                                                index === i ? {
-                                                                    ...th,
-                                                                    startValue: result ?? undefined
-                                                                } : th
-                                                            ));
-                                                            if (!hasUnsavedChanges) updateHasUnsavedChanges(true)
-                                                        }}
-                                                        multiple={false}
-                                                        style={{display: "none"}}
-                                                    />
-                                                    <label
-                                                        htmlFor={"file-start"}
-                                                        style={{
-                                                            cursor: "pointer",
-                                                            color: theme.palette.primary.main,
-                                                            border: "1px solid " + theme.palette.primary.main,
-                                                            padding: "5px 20px",
-                                                            borderRadius: "4px",
-                                                            alignItems: "center",
-                                                            justifyContent: "center",
-                                                        }}
-                                                    >
-                                                        <Stack direction={"row"} spacing={1}>
-                                                            <Typography variant={"body1"}>
-                                                                Browse...
-                                                            </Typography>
-                                                        </Stack>
-                                                    </label>
-                                                </Stack>
                                             </Stack>
                                         }
                                         {
@@ -658,14 +601,10 @@ const InputsPanel = ({
                                         handle.type === InputDetailTypeEnum.FileName &&
                                         <Stack spacing={1} flex={1} direction={"row"} alignItems={"center"}
                                                justifyContent={"center"} paddingBottom={2}>
-                                            <Autocomplete
-                                                size={"small"}
-                                                fullWidth={true}
-                                                freeSolo={true}
-                                                multiple={false}
+                                            <FileNameInput
+                                                idKey={`${index}`}
                                                 value={handle.defaultValue ?? ""}
-                                                options={files ?? []}
-                                                onChange={(_event: SyntheticEvent<Element, Event>, value: string | null): void => {
+                                                onChange={(value: string | null): void => {
                                                     setInputs(inputs!.map((th: InputDetail, i): InputDetail =>
                                                         index === i ? {
                                                             ...th,
@@ -674,53 +613,11 @@ const InputsPanel = ({
                                                     ));
                                                     if (!hasUnsavedChanges) updateHasUnsavedChanges(true)
                                                 }}
-                                                renderInput={(params: AutocompleteRenderInputParams) =>
-                                                    <TextField
-                                                        label={t("word.defaultValue")}
-                                                        {...params}
-                                                        required={handle.communicationType === InputDetailCommunicationTypeEnum.StepbasedStatic && !handle.required}
-                                                        error={handle.communicationType === InputDetailCommunicationTypeEnum.StepbasedStatic && !handle.required && !handle.defaultValue}
-                                                        helperText={handle.communicationType === InputDetailCommunicationTypeEnum.StepbasedStatic && !handle.required && !handle.defaultValue ? t("word.required") : ""}
-                                                    />
-                                                }
+                                                label={t("word.defaultValue")}
+                                                required={handle.communicationType === InputDetailCommunicationTypeEnum.StepbasedStatic && !handle.required}
+                                                error={handle.communicationType === InputDetailCommunicationTypeEnum.StepbasedStatic && !handle.required && !handle.defaultValue}
+                                                helperText={handle.communicationType === InputDetailCommunicationTypeEnum.StepbasedStatic && !handle.required && !handle.defaultValue ? t("word.required") : ""}
                                             />
-                                            <Stack direction={"row"} alignItems={"center"}>
-                                                <input
-                                                    id={"file"}
-                                                    type={"file"}
-                                                    onChange={async (event: any): Promise<void> => {
-                                                        const file: File = event.target.files[0];
-                                                        const result: string = await fileService.uploadFile(file, "userdata", undefined);
-                                                        setInputs(inputs!.map((th: InputDetail, i): InputDetail =>
-                                                            index === i ? {
-                                                                ...th,
-                                                                defaultValue: result ?? undefined
-                                                            } : th
-                                                        ));
-                                                        if (!hasUnsavedChanges) updateHasUnsavedChanges(true)
-                                                    }}
-                                                    multiple={false}
-                                                    style={{display: "none"}}
-                                                />
-                                                <label
-                                                    htmlFor={"file"}
-                                                    style={{
-                                                        cursor: "pointer",
-                                                        color: theme.palette.primary.main,
-                                                        border: "1px solid " + theme.palette.primary.main,
-                                                        padding: "5px 20px",
-                                                        borderRadius: "4px",
-                                                        alignItems: "center",
-                                                        justifyContent: "center",
-                                                    }}
-                                                >
-                                                    <Stack direction={"row"} spacing={1}>
-                                                        <Typography variant={"body1"}>
-                                                            Browse...
-                                                        </Typography>
-                                                    </Stack>
-                                                </label>
-                                            </Stack>
                                         </Stack>
                                     }
                                     {

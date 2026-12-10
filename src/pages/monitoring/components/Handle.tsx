@@ -1,7 +1,7 @@
 import {InputDetail, InputDetailTypeEnum} from "@kit-iai-proof/proof-config-manager-client";
-import React, {ChangeEvent, Dispatch, Fragment, ReactNode, SetStateAction, SyntheticEvent, useCallback, useContext} from "react";
+import React, {ChangeEvent, Dispatch, Fragment, ReactNode, SetStateAction, useCallback, useContext} from "react";
 import Grid from "@mui/material/Grid2";
-import {Alert, Autocomplete, AutocompleteRenderInputParams, Box, FormControl, FormLabel, Stack, TextField, Theme, Tooltip, Typography, useTheme} from "@mui/material";
+import {Alert, Box, FormControl, FormLabel, Stack, TextField, Theme, Tooltip, Typography, useTheme} from "@mui/material";
 import CodeMirror from "@uiw/react-codemirror";
 import {json} from "@codemirror/lang-json";
 import {jsonSyntaxLinter} from "../../../utils/linter/jsonSyntaxLinter.ts";
@@ -12,8 +12,7 @@ import {useTranslation} from "react-i18next";
 import {Info} from "@mui/icons-material";
 import {oneDark} from "@codemirror/theme-one-dark";
 import {githubLight} from "@uiw/codemirror-theme-github";
-import {useQuery} from "@tanstack/react-query";
-import {fileService} from "../../../services/instances.ts";
+import FileNameInput from "../../../app/components/FileNameInput.tsx";
 
 interface IProps {
     handle: InputDetail;
@@ -58,13 +57,6 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
             [key]: value
         }))
     }, [setJsonError]);
-
-    const {data: files} = useQuery({
-        queryKey: ['files'],
-        queryFn: async ({signal}) => {
-            return await fileService.listFiles("userdata", signal);
-        }
-    });
 
     return (
         <Fragment>
@@ -133,31 +125,22 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                         <Stack direction={"row"} alignItems={"center"} spacing={1}>
                             {
                                 handle.type === InputDetailTypeEnum.FileName &&
-                                <Autocomplete
-                                    size={"small"}
-                                    fullWidth={true}
-                                    freeSolo={true}
-                                    multiple={false}
+                                <FileNameInput
+                                    idKey={`start-${handle.id}`}
                                     value={execStartValues[handle.id!] ?? (handle as any)?.startValue ?? ""}
-                                    options={files ?? []}
-                                    onInputChange={(_event: SyntheticEvent<Element, Event>, value: string | null): void => {
+                                    onChange={(value: string | null): void => {
                                         if (value && value !== "") {
                                             addExecStartValue(handle.id!, value)
                                         } else {
                                             removeKeyFromExecStartValues(handle.id!)
                                         }
                                     }}
-                                    renderInput={(params: AutocompleteRenderInputParams) => <TextField
-                                        {...params}
-                                        label={t("word.startValue")}
-                                        required={handle.required}
-                                        error={handle.required && missingRequiredFields.includes(handle.id!)}
-                                        helperText={
-                                            handle.required && missingRequiredFields.includes(handle.id!)
-                                                ? t("word.required")
-                                                : ""
-                                        }
-                                    />
+                                    required={handle.required}
+                                    error={handle.required && missingRequiredFields.includes(handle.id!)}
+                                    helperText={
+                                        handle.required && missingRequiredFields.includes(handle.id!)
+                                            ? t("word.required")
+                                            : ""
                                     }
                                 />
                             }
@@ -242,14 +225,10 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                     <Stack direction={"row"} alignItems={"center"} spacing={1}>
                         {
                             handle.type === InputDetailTypeEnum.FileName &&
-                            <Autocomplete
-                                size={"small"}
-                                fullWidth={true}
-                                freeSolo={true}
-                                multiple={false}
+                            <FileNameInput
+                                idKey={`${handle.id}`}
                                 value={showLeftColumn ? (execDefaultValues[handle.id!] ?? "") : (execParameters[handle.id!] ?? handle.defaultValue ?? "")}
-                                options={files ?? []}
-                                onInputChange={(_event: SyntheticEvent<Element, Event>, value: string | null): void => {
+                                onChange={(value: string | null): void => {
                                     if (value && value !== "") {
                                         if (showLeftColumn) addExecDefaultValue(handle.id!, value)
                                         else addExecParameter(handle.id!, value)
@@ -258,16 +237,12 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                         else removeKeyFromExecParameters(handle.id!)
                                     }
                                 }}
-                                renderInput={(params: AutocompleteRenderInputParams) => <TextField
-                                    {...params}
-                                    required={handle.required}
-                                    error={handle.required && missingRequiredFields.includes(handle.id!)}
-                                    helperText={
-                                        handle.required && missingRequiredFields.includes(handle.id!)
-                                            ? t("word.required")
-                                            : ""
-                                    }
-                                />
+                                required={handle.required}
+                                error={handle.required && missingRequiredFields.includes(handle.id!)}
+                                helperText={
+                                    handle.required && missingRequiredFields.includes(handle.id!)
+                                        ? t("word.required")
+                                        : ""
                                 }
                             />
                         }
