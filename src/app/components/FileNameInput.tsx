@@ -11,23 +11,19 @@ interface IProps {
     idKey: string;
     /** Current value of the field. */
     value: string;
-    /** Called whenever the value changes (dropdown selection, free-solo typing, or file upload). */
     onChange: (value: string | null) => void;
-    /** Optional label shown inside the Autocomplete text field. */
     label?: string;
-    /** Forwarded accessibility props of the underlying TextField. */
     disabled?: boolean;
     required?: boolean;
     error?: boolean;
     helperText?: string;
-    /** Optional hook invoked after a file has been successfully uploaded (e.g. to flag unsaved changes). */
     onFileUploaded?: () => void;
 }
 
 /**
- * Reusable FILE_NAME input: an Autocomplete over files that are already available in the
- * configured userdata directory, combined with a hidden file input and a styled "Browse..."
- * button that uploads an arbitrary file from the user's machine and uses its path as value.
+ * Reusable FILE_NAME input: 
+ * - textfield with dropdown selection over existing files
+ * - button with file upload option
  */
 const FileNameInput = ({idKey, value, onChange, label, disabled = false, required = false, error = false, helperText, onFileUploaded}: IProps): ReactNode => {
 
