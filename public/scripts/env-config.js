@@ -7,5 +7,5 @@ window._env_ = {
     SILENT_MODE: "false",
     BASE_URL_KEYCLOAK:"http://localhost:8080/realms/proof",
     KEYCLOAK_CLIENT: "proof-public",
-    REDIRECT_URI: "http://localhost:80"
+    REDIRECT_URI: "http://localhost:3000"
 }
