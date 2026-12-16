@@ -233,6 +233,7 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                             <TextField
                                 type={handle.type === InputDetailTypeEnum.Integer || handle.type === InputDetailTypeEnum.Float ? "number" : "text"}
                                 size={"small"}
+                                label={!showLeftColumn && handle.defaultValue ? `${t("word.defaultValue")}: ${handle.defaultValue}` : undefined}
                                 required={handle.required}
                                 value={showLeftColumn ? (execDefaultValues[handle.id!] ?? "") : (execParameters[handle.id!] ?? handle.defaultValue ?? "")}
                                 onChange={(event: ChangeEvent<HTMLTextAreaElement | HTMLInputElement>): void => {
