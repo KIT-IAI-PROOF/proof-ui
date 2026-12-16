@@ -1,4 +1,4 @@
-import {Fragment, ReactNode, useContext, useEffect, useState} from "react";
+import {Fragment, ReactNode, useCallback, useContext, useEffect, useState} from "react";
 import {NavigateFunction, useNavigate, useParams} from "react-router-dom";
 import {Box, Button, ButtonGroup, Paper, Stack, Tooltip, Typography} from "@mui/material";
 import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
@@ -7,7 +7,7 @@ import {IMonitoringContext} from "../../provider/MonitoringProvider";
 import PreselectedStart from "./components/PreselectedStart.tsx";
 import UnselectedStart from "./components/UnselectedStart.tsx";
 import Grid from "@mui/material/Grid2";
-import {AttachmentDetail, BlockDetail, ExecutionDetail, ExecutionDetailStatusEnum, InputDetail, WorkflowDetail, WorkflowDetailWorkflowKindEnum} from "@kit-iai-proof/proof-config-manager-client";
+import {AttachmentDetail, BlockDetail, ExecutionDetail, ExecutionDetailStatusEnum, InputDetail, WorkflowDetail} from "@kit-iai-proof/proof-config-manager-client";
 import {Info} from "@mui/icons-material";
 import {MonitoringContext} from "../../provider/MonitoringContext.tsx";
 import {IAppContext} from "../../provider/AppProvider.tsx";
@@ -21,6 +21,7 @@ import {executionService, orchestrationService} from "../../services/instances.t
 import {workflowQueryOptions} from "../../query/options/workflowQueryOptions.tsx";
 import {executionsQueryOptions} from "../../query/options/executionQueryOptions.tsx";
 import {isCreatedNotStarted, isFinalExecutionState} from "../../utils/execution.ts";
+import {createExecutionWorkflowSnapshot} from "../../utils/snapshot.ts";
 
 const MonitoringStart: () => ReactNode = (): ReactNode => {
 
@@ -131,35 +132,28 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
 
     const validateExecution: (doFieldsCheck?: boolean, doRunningExecutionsCheck?: boolean) => boolean =
         (doFieldsCheck: boolean = true, doRunningExecutionsCheck: boolean = true): boolean => {
-        const missing: string[] = [];
+            const missing: string[] = [];
 
-        if (doFieldsCheck) {
-            checkRequiredFields(missing);
-        }
-
-        if (doRunningExecutionsCheck) {
-            checkRunningExecutions(missing);
-        }
-
-        updateMissingRequiredFields(missing);
-        return missing.length === 0;
-    };
-
-    const createExecutionPayload: () => ExecutionDetail = (): ExecutionDetail => {
-        const workflowWithSimConfig: WorkflowDetail  | undefined = workflow ? {
-            ...workflow,
-            id: uuidv4(),
-            workflowKind: WorkflowDetailWorkflowKindEnum.ExecutionSnapshot,
-            stepBasedConfig: {
-                ...workflow?.stepBasedConfig,
-                id: uuidv4(),
-                startPoint: simulationStartPoint !== undefined ? Number(simulationStartPoint) : workflow?.stepBasedConfig?.startPoint,
-                endPoint: simulationEndPoint !== undefined ? Number(simulationEndPoint) : workflow?.stepBasedConfig?.endPoint,
-                duration: simulationDuration !== undefined ? Number(simulationDuration) : workflow?.stepBasedConfig?.duration,
-                workerTimeout: simulationTimeoutWorker !== undefined ? Number(simulationTimeoutWorker) : workflow?.stepBasedConfig?.workerTimeout,
-                inputTimeout: simulationTimeoutInput !== undefined ? Number(simulationTimeoutInput) : workflow?.stepBasedConfig?.inputTimeout
+            if (doFieldsCheck) {
+                checkRequiredFields(missing);
             }
-        } : undefined;
+
+            if (doRunningExecutionsCheck) {
+                checkRunningExecutions(missing);
+            }
+
+            updateMissingRequiredFields(missing);
+            return missing.length === 0;
+        };
+
+    const createExecutionPayload = useCallback((): ExecutionDetail => {
+        const workflowWithSimConfig: WorkflowDetail | undefined = workflow ? createExecutionWorkflowSnapshot(workflow, {
+            startPoint: simulationStartPoint !== undefined ? Number(simulationStartPoint) : undefined,
+            endPoint: simulationEndPoint !== undefined ? Number(simulationEndPoint) : undefined,
+            duration: simulationDuration !== undefined ? Number(simulationDuration) : undefined,
+            workerTimeout: simulationTimeoutWorker !== undefined ? Number(simulationTimeoutWorker) : undefined,
+            inputTimeout: simulationTimeoutInput !== undefined ? Number(simulationTimeoutInput) : undefined
+        }) : undefined;
 
         return {
             options: {
@@ -174,7 +168,7 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
             ...(execStartValues && Object.keys(execStartValues).length > 0 && {execStartValues: execStartValues}),
             ...(execDefaultValues && Object.keys(execDefaultValues).length > 0 && {execDefaultValues: execDefaultValues})
         };
-    };
+    }, [execDefaultValues, execParameters, execStartValues, executionDescription, executionLabel, simulationDuration, simulationEndPoint, simulationStartPoint, simulationTimeoutInput, simulationTimeoutWorker, workflow]);
 
     const createExecution = async (): Promise<void> => {
         if (!validateExecution(true, false)) return;
