@@ -63,6 +63,7 @@ const BlockConfigsDetail: () => ReactNode = (): ReactNode => {
         updateAllowNavigation
     } = useContext<IAppContext>(AppContext);
     const returnToWorkflowId: string | null = searchParams.get("workflowId");
+    const returnToExecutionId: string | null = searchParams.get("executionId");
 
     const [label, setLabel] = useState<string | undefined>(undefined);
     const [description, setDescription] = useState<string | undefined>(undefined);
@@ -149,7 +150,9 @@ const BlockConfigsDetail: () => ReactNode = (): ReactNode => {
                                     <Button
                                         variant={"outlined"}
                                         onClick={async (): Promise<void> => {
-                                            navigate(returnToWorkflowId ? `/editor/${returnToWorkflowId}` : `/configs/blocks/`);
+                                            if(returnToExecutionId) navigate(`/monitoring/${returnToExecutionId}`);
+                                            else if(returnToWorkflowId) navigate(`/editor/${returnToWorkflowId}`);
+                                            else navigate(`/configs/blocks/`);
                                         }}
                                         color={"primary"}>
                                         {t("action.close")}
@@ -568,10 +571,14 @@ const BlockConfigsDetail: () => ReactNode = (): ReactNode => {
                         .then((): void => {
                             if (hasUnsavedChanges) updateHasUnsavedChanges(false);
                             updateAllowNavigation(false);
-                            navigate(returnToWorkflowId ? `/editor/${returnToWorkflowId}` : `/configs/blocks/`);
+                            if(returnToExecutionId) navigate(`/monitoring/${returnToExecutionId}`);
+                            else if(returnToWorkflowId) navigate(`/editor/${returnToWorkflowId}`);
+                            else navigate(`/configs/blocks/`);
                         })
                         .catch(() => {
-                            navigate(returnToWorkflowId ? `/editor/${returnToWorkflowId}` : `/configs/blocks/`);
+                            if(returnToExecutionId) navigate(`/monitoring/${returnToExecutionId}`);
+                            else if(returnToWorkflowId) navigate(`/editor/${returnToWorkflowId}`);
+                            else navigate(`/configs/blocks/`);
                         })
                 }}
             />

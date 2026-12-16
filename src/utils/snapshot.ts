@@ -10,6 +10,11 @@ export interface ExecutionWorkflowOverrides {
     inputTimeout?: number;
 }
 
+export interface ExecutionWorkflowSnapshot {
+    workflow: WorkflowDetail;
+    inputIds: Map<string, string>;
+}
+
 interface EntityWithId {
     id?: string;
 }
@@ -21,14 +26,14 @@ const createIdMap: (entities: EntityWithId[]) => Map<string, string> = (entities
     }, new Map<string, string>());
 };
 
-export const createExecutionWorkflowSnapshot: (workflow: WorkflowDetail, overrides?: ExecutionWorkflowOverrides) => WorkflowDetail = (workflow: WorkflowDetail, overrides: ExecutionWorkflowOverrides = {}): WorkflowDetail => {
+export const createExecutionWorkflowSnapshotWithInputIds: (workflow: WorkflowDetail, overrides?: ExecutionWorkflowOverrides) => ExecutionWorkflowSnapshot = (workflow: WorkflowDetail, overrides: ExecutionWorkflowOverrides = {}): ExecutionWorkflowSnapshot => {
     const blocks: NonNullable<WorkflowDetail["blocks"]> = workflow.blocks ?? [];
     const connections: NonNullable<WorkflowDetail["connections"]> = workflow.connections ?? [];
     const blockIds: Map<string, string> = createIdMap(blocks);
     const inputIds: Map<string, string> = createIdMap(blocks.flatMap((block) => block.inputs ?? []));
     const outputIds: Map<string, string> = createIdMap(blocks.flatMap((block) => block.outputs ?? []));
     const pointIds: Map<string, string> = createIdMap(connections.flatMap((connection) => connection.points ?? []));
-    return {
+    const snapshot: WorkflowDetail = {
         ...workflow,
         id: uuidv4(),
         workflowKind: WorkflowDetailWorkflowKindEnum.ExecutionSnapshot,
@@ -78,4 +83,9 @@ export const createExecutionWorkflowSnapshot: (workflow: WorkflowDetail, overrid
             }))
         }))
     };
+    return {workflow: snapshot, inputIds};
+};
+
+export const remapInputValues: (values: { [key: string]: string }, inputIds?: Map<string, string>) => { [key: string]: string } = (values: { [key: string]: string }, inputIds?: Map<string, string>): { [key: string]: string } => {
+    return Object.fromEntries(Object.entries(values).map(([id, value]: [string, string]): [string, string] => [inputIds?.get(id) ?? id, value]));
 };

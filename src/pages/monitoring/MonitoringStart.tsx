@@ -21,7 +21,7 @@ import {executionService, orchestrationService} from "../../services/instances.t
 import {workflowQueryOptions} from "../../query/options/workflowQueryOptions.tsx";
 import {executionsQueryOptions} from "../../query/options/executionQueryOptions.tsx";
 import {isCreatedNotStarted, isFinalExecutionState} from "../../utils/execution.ts";
-import {createExecutionWorkflowSnapshot} from "../../utils/snapshot.ts";
+import {createExecutionWorkflowSnapshotWithInputIds, remapInputValues} from "../../utils/snapshot.ts";
 
 const MonitoringStart: () => ReactNode = (): ReactNode => {
 
@@ -147,13 +147,14 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
         };
 
     const createExecutionPayload = useCallback((): ExecutionDetail => {
-        const workflowWithSimConfig: WorkflowDetail | undefined = workflow ? createExecutionWorkflowSnapshot(workflow, {
+        const workflowSnapshot = workflow ? createExecutionWorkflowSnapshotWithInputIds(workflow, {
             startPoint: simulationStartPoint !== undefined ? Number(simulationStartPoint) : undefined,
             endPoint: simulationEndPoint !== undefined ? Number(simulationEndPoint) : undefined,
             duration: simulationDuration !== undefined ? Number(simulationDuration) : undefined,
             workerTimeout: simulationTimeoutWorker !== undefined ? Number(simulationTimeoutWorker) : undefined,
             inputTimeout: simulationTimeoutInput !== undefined ? Number(simulationTimeoutInput) : undefined
         }) : undefined;
+        const workflowWithSimConfig: WorkflowDetail | undefined = workflowSnapshot?.workflow;
 
         return {
             options: {
@@ -161,12 +162,12 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
                 manual: false
             },
             workflow: workflowWithSimConfig,
-            execParameters: execParameters,
+            execParameters: remapInputValues(execParameters, workflowSnapshot?.inputIds),
             label: executionLabel,
             description: executionDescription,
             status: ExecutionDetailStatusEnum.Unknown,
-            ...(execStartValues && Object.keys(execStartValues).length > 0 && {execStartValues: execStartValues}),
-            ...(execDefaultValues && Object.keys(execDefaultValues).length > 0 && {execDefaultValues: execDefaultValues})
+            ...(execStartValues && Object.keys(execStartValues).length > 0 && {execStartValues: remapInputValues(execStartValues, workflowSnapshot?.inputIds)}),
+            ...(execDefaultValues && Object.keys(execDefaultValues).length > 0 && {execDefaultValues: remapInputValues(execDefaultValues, workflowSnapshot?.inputIds)})
         };
     }, [execDefaultValues, execParameters, execStartValues, executionDescription, executionLabel, simulationDuration, simulationEndPoint, simulationStartPoint, simulationTimeoutInput, simulationTimeoutWorker, workflow]);
 

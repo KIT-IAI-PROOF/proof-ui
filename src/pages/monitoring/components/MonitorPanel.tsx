@@ -1,4 +1,4 @@
-import {Fragment, ReactNode, useContext, useState} from "react";
+import {Fragment, MouseEvent as ReactMouseEvent, ReactNode, useCallback, useContext, useState} from "react";
 import {Box, Button, ButtonGroup, Paper, Stack, Theme, Tooltip, Typography, useColorScheme, useMediaQuery, useTheme} from "@mui/material";
 import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
 import {Background, BackgroundVariant, ControlButton, Controls, ReactFlow, useReactFlow} from "@xyflow/react";
@@ -26,6 +26,7 @@ import {IWindowContext} from "../../../provider/WindowProvider.tsx";
 import {WindowContext} from "../../../provider/WindowContext.tsx";
 import {v4 as uuidv4} from "uuid";
 import FullscreenIcon from "@mui/icons-material/Fullscreen";
+import NodeContextMenu, {NodeMenuObject} from "./NodeContextMenu.tsx";
 
 const MonitorPanel: () => ReactNode = (): ReactNode => {
 
@@ -37,14 +38,23 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
     const {executionId} = useParams();
     const queryClient = useQueryClient();
     const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+    const [nodeMenuObject, setNodeMenuObject] = useState<NodeMenuObject | undefined>(undefined);
     const [deleteExecutionDialogOpen, setDeleteExecutionDialogOpen] = useState<boolean>(false);
 
     const {sessionKey}: IAppContext = useContext<IAppContext>(AppContext);
-
     const {nodes, nodeTypes, edgeTypes, edges, resetEditor} = useContext<IMonitoringContext>(MonitoringContext);
     const {handleOpenWindow} = useContext<IWindowContext>(WindowContext);
 
     const {data: execution}: UseQueryResult<ExecutionDetail, AxiosError> = useQuery(executionQueryOptions(executionId));
+
+    const onNodeContextMenu: (event: ReactMouseEvent, node: TBlock) => void = useCallback((event: ReactMouseEvent, node: TBlock): void => {
+        event.preventDefault();
+        setNodeMenuObject({
+            id: node.id,
+            executionId: executionId,
+            anchorPosition: {top: event.clientY, left: event.clientX}
+        })
+    }, [executionId])
 
     const executionDeletion: UseMutationResult<boolean, AxiosError, string, void> = useMutation({
         retry: false,
@@ -209,11 +219,16 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
                                         nodesFocusable={false}
                                         nodesConnectable={false}
                                         nodesDraggable={false}
+                                        onNodeContextMenu={onNodeContextMenu}
                                         onNodeClick={(_event: any, node: TBlock): void => {
                                             const id: string | undefined = node.data.id;
                                             if (id) handleOpenWindow(id, `block.${id}.execution.${executionId}`, "log")
                                         }}
                                     >
+                                        <NodeContextMenu
+                                            nodeMenuObject={nodeMenuObject}
+                                            setNodeMenuObject={setNodeMenuObject}
+                                        />
                                         <Background
                                             bgColor={theme.palette.elevated.default}
                                             variant={BackgroundVariant.Dots}
