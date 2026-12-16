@@ -8,6 +8,7 @@ import PreselectedStart from "./components/PreselectedStart.tsx";
 import UnselectedStart from "./components/UnselectedStart.tsx";
 import Grid from "@mui/material/Grid2";
 import {AttachmentDetail, BlockDetail, ExecutionDetail, ExecutionDetailStatusEnum, InputDetail, WorkflowDetail} from "@kit-iai-proof/proof-config-manager-client";
+import {isValidInputValue} from "../../utils/inputValidation";
 import {Info} from "@mui/icons-material";
 import {MonitoringContext} from "../../provider/MonitoringContext.tsx";
 import {IAppContext} from "../../provider/AppProvider.tsx";
@@ -71,8 +72,20 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
         }
     });
 
+    const resolveExecParameters: () => { [key: string]: string } = (): { [key: string]: string } => {
+        const resolved: { [key: string]: string } = {...execParameters};
+        workflow?.blocks?.forEach((block: BlockDetail): void => {
+            block.inputs?.forEach((handle: InputDetail): void => {
+                if (!handle.id || !handle.defaultValue || !handle.communicationType?.includes("_STATIC")) return;
+                if (!isValidInputValue(handle.type, resolved[handle.id])) resolved[handle.id] = handle.defaultValue;
+            });
+        });
+        return resolved;
+    };
+
     const validateRequiredFields: () => boolean = (): boolean => {
         const missing: string[] = [];
+        const resolvedExecParameters: { [key: string]: string } = resolveExecParameters();
 
         executions?.forEach((execution: ExecutionDetail): void => {
             if (execution.status !== ExecutionDetailStatusEnum.Stopped && execution.status !== ExecutionDetailStatusEnum.Aborted && execution.status !== ExecutionDetailStatusEnum.ShutDown) {
@@ -92,7 +105,7 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
 
             block.inputs?.forEach((handle: InputDetail): void => {
                 if (handle.required && handle.communicationType?.includes("_STATIC")) {
-                    const value: string = execParameters[handle.id!];
+                    const value: string = resolvedExecParameters[handle.id!];
                     if (value === undefined || value === null || value.toString().trim() === "") {
                         missing.push(handle.id!)
                     }
@@ -151,7 +164,7 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
                     manual: false
                 },
                 workflow: workflowWithSimConfig,
-                execParameters: execParameters,
+                execParameters: resolveExecParameters(),
                 label: executionLabel,
                 description: executionDescription,
                 status: ExecutionDetailStatusEnum.Unknown,
