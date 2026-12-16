@@ -41,14 +41,11 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
     const {
         execParameters,
         addExecParameter,
-        removeKeyFromExecParameters,
         missingRequiredFields,
         execStartValues,
         addExecStartValue,
-        removeKeyFromExecStartValues,
         execDefaultValues,
-        addExecDefaultValue,
-        removeKeyFromExecDefaultValues
+        addExecDefaultValue
     } = useContext<IMonitoringContext>(MonitoringContext);
 
     const updateJsonError: (key: string, value: string | undefined) => void = useCallback((key: string, value: string | undefined): void => {
@@ -129,11 +126,7 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                     idKey={`start-${handle.id}`}
                                     value={execStartValues[handle.id!] ?? (handle as any)?.startValue ?? ""}
                                     onChange={(value: string | null): void => {
-                                        if (value && value !== "") {
-                                            addExecStartValue(handle.id!, value)
-                                        } else {
-                                            removeKeyFromExecStartValues(handle.id!)
-                                        }
+                                        addExecStartValue(handle.id!, value ?? "")
                                     }}
                                     required={handle.required}
                                     error={handle.required && missingRequiredFields.includes(handle.id!)}
@@ -152,10 +145,7 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                     required={handle.required}
                                     value={execStartValues[handle.id!] ?? (handle as any)?.startValue ?? ""}
                                     onChange={(event: ChangeEvent<HTMLTextAreaElement | HTMLInputElement>): void => {
-                                        if (event.target.value.toString() !== "")
-                                            addExecStartValue(handle.id!, event.target.value.toString())
-                                        else
-                                            removeKeyFromExecStartValues(handle.id!)
+                                        addExecStartValue(handle.id!, event.target.value.toString())
                                     }}
                                     fullWidth={true}
                                     error={handle.required && missingRequiredFields.includes(handle.id!)}
@@ -187,10 +177,7 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                             }
                                             if (value === "")
                                                 updateJsonError(handle.id!, undefined);
-                                            if (value !== '')
-                                                addExecStartValue(handle.id!, value)
-                                            else
-                                                removeKeyFromExecStartValues(handle.id!)
+                                            addExecStartValue(handle.id!, value)
                                         }}
                                         theme={theme.palette.mode === "dark" ? oneDark : githubLight}
                                     >
@@ -229,13 +216,8 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                 idKey={`${handle.id}`}
                                 value={showLeftColumn ? (execDefaultValues[handle.id!] ?? "") : (execParameters[handle.id!] ?? handle.defaultValue ?? "")}
                                 onChange={(value: string | null): void => {
-                                    if (value && value !== "") {
-                                        if (showLeftColumn) addExecDefaultValue(handle.id!, value)
-                                        else addExecParameter(handle.id!, value)
-                                    } else {
-                                        if (showLeftColumn) removeKeyFromExecDefaultValues(handle.id!)
-                                        else removeKeyFromExecParameters(handle.id!)
-                                    }
+                                    if (showLeftColumn) addExecDefaultValue(handle.id!, value ?? "")
+                                    else addExecParameter(handle.id!, value ?? "")
                                 }}
                                 required={handle.required}
                                 error={handle.required && missingRequiredFields.includes(handle.id!)}
@@ -254,14 +236,8 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                 required={handle.required}
                                 value={showLeftColumn ? (execDefaultValues[handle.id!] ?? "") : (execParameters[handle.id!] ?? handle.defaultValue ?? "")}
                                 onChange={(event: ChangeEvent<HTMLTextAreaElement | HTMLInputElement>): void => {
-                                    if (event.target.value.toString() !== "") {
-                                        if (showLeftColumn) addExecDefaultValue(handle.id!, event.target.value.toString())
-                                        else addExecParameter(handle.id!, event.target.value.toString())
-
-                                    } else {
-                                        if (showLeftColumn) removeKeyFromExecDefaultValues(handle.id!)
-                                        else removeKeyFromExecParameters(handle.id!)
-                                    }
+                                    if (showLeftColumn) addExecDefaultValue(handle.id!, event.target.value.toString())
+                                    else addExecParameter(handle.id!, event.target.value.toString())
                                 }}
                                 fullWidth={true}
                                 error={handle.required && missingRequiredFields.includes(handle.id!)}
@@ -293,13 +269,8 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                         }
                                         if (value === "")
                                             updateJsonError(handle.id!, undefined);
-                                        if (value !== '') {
-                                            if (showLeftColumn) addExecDefaultValue(handle.id!, value)
-                                            else addExecParameter(handle.id!, value)
-                                        } else {
-                                            if (showLeftColumn) removeKeyFromExecDefaultValues(handle.id!)
-                                            else removeKeyFromExecParameters(handle.id!)
-                                        }
+                                        if (showLeftColumn) addExecDefaultValue(handle.id!, value)
+                                        else addExecParameter(handle.id!, value)
                                     }}
                                     theme={theme.palette.mode === "dark" ? oneDark : githubLight}
                                 >
