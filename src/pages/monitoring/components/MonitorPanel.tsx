@@ -46,7 +46,6 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
     const {handleOpenWindow} = useContext<IWindowContext>(WindowContext);
 
     const {data: execution}: UseQueryResult<ExecutionDetail, AxiosError> = useQuery(executionQueryOptions(executionId));
-
     const onNodeContextMenu: (event: ReactMouseEvent, node: TBlock) => void = useCallback((event: ReactMouseEvent, node: TBlock): void => {
         event.preventDefault();
         setNodeMenuObject({
@@ -228,6 +227,7 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
                                         <NodeContextMenu
                                             nodeMenuObject={nodeMenuObject}
                                             setNodeMenuObject={setNodeMenuObject}
+                                            isExecutionSettingsDisabled={!isFinalExecutionState(execution?.status)}
                                         />
                                         <Background
                                             bgColor={theme.palette.elevated.default}
