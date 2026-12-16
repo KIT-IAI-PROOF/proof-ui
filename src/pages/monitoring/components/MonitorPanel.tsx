@@ -52,8 +52,6 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
             return await executionService.deleteExecution(executionId, undefined, sessionKey);
         },
         onSuccess: async (): Promise<void> => {
-            // Deactivate the status/value websocket before the detail view unmounts, otherwise the
-            // STOMP client keeps reconnecting and RabbitMQ re-declares the deleted stream queues.
             resetEditor();
             for (const queryKey of INVALIDATION_KEYS[EXECUTIONS_KEY]) await queryClient.invalidateQueries({
                 queryKey: [queryKey],
@@ -101,9 +99,6 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
         }
     }
 
-    // An execution that was simply created from the UI (status Unknown) hasn't been started
-    // yet. In that case the inactive RESTART button becomes an active START button that kicks
-    // off the existing execution directly, without creating a new one first.
     return (
         <Fragment>
             <Box{...PAGE_CONTAINER_PADDING}>

@@ -7,7 +7,7 @@ import {IMonitoringContext} from "../../provider/MonitoringProvider";
 import PreselectedStart from "./components/PreselectedStart.tsx";
 import UnselectedStart from "./components/UnselectedStart.tsx";
 import Grid from "@mui/material/Grid2";
-import {AttachmentDetail, BlockDetail, ExecutionDetail, ExecutionDetailStatusEnum, InputDetail, WorkflowDetail} from "@kit-iai-proof/proof-config-manager-client";
+import {AttachmentDetail, BlockDetail, ExecutionDetail, ExecutionDetailStatusEnum, InputDetail, WorkflowDetail, WorkflowDetailWorkflowKindEnum} from "@kit-iai-proof/proof-config-manager-client";
 import {Info} from "@mui/icons-material";
 import {MonitoringContext} from "../../provider/MonitoringContext.tsx";
 import {IAppContext} from "../../provider/AppProvider.tsx";
@@ -145,12 +145,14 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
         return missing.length === 0;
     };
 
-    const createExecutionPayload: () => any = (): any => {
-        // Create a copy of workflow with updated simulation config
-        const workflowWithSimConfig = workflow ? {
+    const createExecutionPayload: () => ExecutionDetail = (): ExecutionDetail => {
+        const workflowWithSimConfig: WorkflowDetail  | undefined = workflow ? {
             ...workflow,
+            id: uuidv4(),
+            workflowKind: WorkflowDetailWorkflowKindEnum.ExecutionSnapshot,
             stepBasedConfig: {
                 ...workflow?.stepBasedConfig,
+                id: uuidv4(),
                 startPoint: simulationStartPoint !== undefined ? Number(simulationStartPoint) : workflow?.stepBasedConfig?.startPoint,
                 endPoint: simulationEndPoint !== undefined ? Number(simulationEndPoint) : workflow?.stepBasedConfig?.endPoint,
                 duration: simulationDuration !== undefined ? Number(simulationDuration) : workflow?.stepBasedConfig?.duration,
@@ -171,12 +173,11 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
             status: ExecutionDetailStatusEnum.Unknown,
             ...(execStartValues && Object.keys(execStartValues).length > 0 && {execStartValues: execStartValues}),
             ...(execDefaultValues && Object.keys(execDefaultValues).length > 0 && {execDefaultValues: execDefaultValues})
-        } as any;
+        };
     };
 
     const createExecution = async (): Promise<void> => {
         if (!validateExecution(true, false)) return;
-
         await executionMutation
             .mutateAsync(createExecutionPayload())
             .then((result: ExecutionDetail): void => {
@@ -188,7 +189,6 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
 
     const startExecution = async (): Promise<void> => {
         if (!validateExecution(true, true)) return;
-
         await executionMutation
             .mutateAsync(createExecutionPayload())
             .then(async (result: ExecutionDetail): Promise<void> => {
