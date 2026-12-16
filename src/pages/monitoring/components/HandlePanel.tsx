@@ -48,7 +48,7 @@ export const HandlePanel = ({window}: IProps): ReactNode => {
 
         return [...values]
             .sort((a, b) => (a.communicationPoint ?? 0) - (b.communicationPoint ?? 0))
-            .map(({ communicationPoint, status, value }) => ({
+            .map(({communicationPoint, status, value}) => ({
                 cp: communicationPoint,
                 input: status === "RECEIVED" ? toNumber(value) : null,
                 output: status === "OUTPUT" ? toNumber(value) : null,

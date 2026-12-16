@@ -133,7 +133,7 @@ const BlockConfigsDetail: () => ReactNode = (): ReactNode => {
             return await templateService.getContainerImages(signal);
         }
     });
-    
+
     return (
         <Fragment>
             <Box
@@ -150,8 +150,8 @@ const BlockConfigsDetail: () => ReactNode = (): ReactNode => {
                                     <Button
                                         variant={"outlined"}
                                         onClick={async (): Promise<void> => {
-                                            if(returnToExecutionId) navigate(`/monitoring/${returnToExecutionId}`);
-                                            else if(returnToWorkflowId) navigate(`/editor/${returnToWorkflowId}`);
+                                            if (returnToExecutionId) navigate(`/monitoring/${returnToExecutionId}`);
+                                            else if (returnToWorkflowId) navigate(`/editor/${returnToWorkflowId}`);
                                             else navigate(`/configs/blocks/`);
                                         }}
                                         color={"primary"}>
@@ -571,13 +571,13 @@ const BlockConfigsDetail: () => ReactNode = (): ReactNode => {
                         .then((): void => {
                             if (hasUnsavedChanges) updateHasUnsavedChanges(false);
                             updateAllowNavigation(false);
-                            if(returnToExecutionId) navigate(`/monitoring/${returnToExecutionId}`);
-                            else if(returnToWorkflowId) navigate(`/editor/${returnToWorkflowId}`);
+                            if (returnToExecutionId) navigate(`/monitoring/${returnToExecutionId}`);
+                            else if (returnToWorkflowId) navigate(`/editor/${returnToWorkflowId}`);
                             else navigate(`/configs/blocks/`);
                         })
                         .catch(() => {
-                            if(returnToExecutionId) navigate(`/monitoring/${returnToExecutionId}`);
-                            else if(returnToWorkflowId) navigate(`/editor/${returnToWorkflowId}`);
+                            if (returnToExecutionId) navigate(`/monitoring/${returnToExecutionId}`);
+                            else if (returnToWorkflowId) navigate(`/editor/${returnToWorkflowId}`);
                             else navigate(`/configs/blocks/`);
                         })
                 }}

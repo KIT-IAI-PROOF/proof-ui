@@ -86,6 +86,8 @@ export const createExecutionWorkflowSnapshotWithInputIds: (workflow: WorkflowDet
     return {workflow: snapshot, inputIds};
 };
 
-export const remapInputValues: (values: { [key: string]: string }, inputIds?: Map<string, string>) => { [key: string]: string } = (values: { [key: string]: string }, inputIds?: Map<string, string>): { [key: string]: string } => {
+export const remapInputValues: (values: { [key: string]: string }, inputIds?: Map<string, string>) => { [key: string]: string } = (values: { [key: string]: string }, inputIds?: Map<string, string>): {
+    [key: string]: string
+} => {
     return Object.fromEntries(Object.entries(values).map(([id, value]: [string, string]): [string, string] => [inputIds?.get(id) ?? id, value]));
 };

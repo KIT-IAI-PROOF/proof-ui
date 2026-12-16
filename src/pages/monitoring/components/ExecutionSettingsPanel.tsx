@@ -89,7 +89,7 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
                                 sx={{minWidth: 0}}
                             >
                                 <Typography
-                                    variant={"h3"} 
+                                    variant={"h3"}
                                     sx={{fontSize: "1.1rem", overflowWrap: "anywhere"}}
                                 >
                                     ID: {execution?.id}

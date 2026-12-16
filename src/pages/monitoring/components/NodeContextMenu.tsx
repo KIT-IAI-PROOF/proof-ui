@@ -43,7 +43,7 @@ const NodeContextMenu = ({nodeMenuObject, setNodeMenuObject, isExecutionSettings
                     disabled={isExecutionSettingsDisabled}
                     onClick={(e): void => {
                         e.stopPropagation();
-                        if(!isExecutionSettingsDisabled && nodeMenuObject?.id && nodeMenuObject?.executionId) {
+                        if (!isExecutionSettingsDisabled && nodeMenuObject?.id && nodeMenuObject?.executionId) {
                             navigate(`/configs/blocks/${nodeMenuObject?.id}?executionId=${nodeMenuObject?.executionId}`);
                             setNodeMenuObject(undefined);
                         }
@@ -54,7 +54,7 @@ const NodeContextMenu = ({nodeMenuObject, setNodeMenuObject, isExecutionSettings
                 <MenuItem
                     onClick={(e): void => {
                         e.stopPropagation();
-                        if(nodeMenuObject?.id && nodeMenuObject?.executionId) {
+                        if (nodeMenuObject?.id && nodeMenuObject?.executionId) {
                             handleOpenWindow(nodeMenuObject?.id, `block.${nodeMenuObject?.id}.execution.${nodeMenuObject?.executionId}`, "log");
                             setNodeMenuObject(undefined);
                         }
