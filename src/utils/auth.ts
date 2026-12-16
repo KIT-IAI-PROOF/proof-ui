@@ -2,11 +2,13 @@ import {AuthProviderProps} from "react-oidc-context";
 import {OidcClientSettings, User, WebStorageStateStore} from "oidc-client-ts";
 import {DEFAULT_SETTINGS} from "./settings.ts";
 
+const redirectUri: string = import.meta.env.DEV ? window.location.origin : DEFAULT_SETTINGS.redirectUri;
+
 export const authConfig: AuthProviderProps = {
     authority: DEFAULT_SETTINGS.baseUrlKeycloak,
     client_id: DEFAULT_SETTINGS.keycloakClient,
-    redirect_uri: DEFAULT_SETTINGS.redirectUri,
-    post_logout_redirect_uri: DEFAULT_SETTINGS.redirectUri,
+    redirect_uri: redirectUri,
+    post_logout_redirect_uri: redirectUri,
     response_type: "code",
     response_mode: "query",
     scope: "openid profile roles",
