@@ -7,7 +7,7 @@ import {IMonitoringContext} from "../../provider/MonitoringProvider";
 import PreselectedStart from "./components/PreselectedStart.tsx";
 import UnselectedStart from "./components/UnselectedStart.tsx";
 import Grid from "@mui/material/Grid2";
-import {AttachmentDetail, BlockDetail, ExecutionDetail, ExecutionDetailStatusEnum, InputDetail, WorkflowDetail} from "@kit-iai-proof/proof-config-manager-client";
+import {AttachmentDetail, BlockDetail, ExecutionDetail, InputDetail, WorkflowDetail} from "@kit-iai-proof/proof-config-manager-client";
 import {Info} from "@mui/icons-material";
 import {MonitoringContext} from "../../provider/MonitoringContext.tsx";
 import {IAppContext} from "../../provider/AppProvider.tsx";
@@ -21,6 +21,7 @@ import {executionService, orchestrationService} from "../../services/instances.t
 import {workflowQueryOptions} from "../../query/options/workflowQueryOptions.tsx";
 import {executionsQueryOptions} from "../../query/options/executionQueryOptions.tsx";
 import {isCreatedNotStarted, isFinalExecutionState} from "../../utils/execution.ts";
+import {createExecutionPayload} from "../../utils/snapshot.ts";
 
 const MonitoringStart: () => ReactNode = (): ReactNode => {
 
@@ -131,54 +132,36 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
 
     const validateExecution: (doFieldsCheck?: boolean, doRunningExecutionsCheck?: boolean) => boolean =
         (doFieldsCheck: boolean = true, doRunningExecutionsCheck: boolean = true): boolean => {
-        const missing: string[] = [];
+            const missing: string[] = [];
 
-        if (doFieldsCheck) {
-            checkRequiredFields(missing);
-        }
-
-        if (doRunningExecutionsCheck) {
-            checkRunningExecutions(missing);
-        }
-
-        updateMissingRequiredFields(missing);
-        return missing.length === 0;
-    };
-
-    const createExecutionPayload: () => any = (): any => {
-        // Create a copy of workflow with updated simulation config
-        const workflowWithSimConfig = workflow ? {
-            ...workflow,
-            stepBasedConfig: {
-                ...workflow?.stepBasedConfig,
-                startPoint: simulationStartPoint !== undefined ? Number(simulationStartPoint) : workflow?.stepBasedConfig?.startPoint,
-                endPoint: simulationEndPoint !== undefined ? Number(simulationEndPoint) : workflow?.stepBasedConfig?.endPoint,
-                duration: simulationDuration !== undefined ? Number(simulationDuration) : workflow?.stepBasedConfig?.duration,
-                workerTimeout: simulationTimeoutWorker !== undefined ? Number(simulationTimeoutWorker) : workflow?.stepBasedConfig?.workerTimeout,
-                inputTimeout: simulationTimeoutInput !== undefined ? Number(simulationTimeoutInput) : workflow?.stepBasedConfig?.inputTimeout
+            if (doFieldsCheck) {
+                checkRequiredFields(missing);
             }
-        } : undefined;
 
-        return {
-            options: {
-                override: false,
-                manual: false
-            },
-            workflow: workflowWithSimConfig,
-            execParameters: execParameters,
-            label: executionLabel,
-            description: executionDescription,
-            status: ExecutionDetailStatusEnum.Unknown,
-            ...(execStartValues && Object.keys(execStartValues).length > 0 && {execStartValues: execStartValues}),
-            ...(execDefaultValues && Object.keys(execDefaultValues).length > 0 && {execDefaultValues: execDefaultValues})
-        } as any;
-    };
+            if (doRunningExecutionsCheck) {
+                checkRunningExecutions(missing);
+            }
+
+            updateMissingRequiredFields(missing);
+            return missing.length === 0;
+        };
 
     const createExecution = async (): Promise<void> => {
         if (!validateExecution(true, false)) return;
-
         await executionMutation
-            .mutateAsync(createExecutionPayload())
+            .mutateAsync(createExecutionPayload({
+                workflow,
+                execParameters,
+                execStartValues,
+                execDefaultValues,
+                executionLabel,
+                executionDescription,
+                simulationStartPoint,
+                simulationEndPoint,
+                simulationDuration,
+                simulationTimeoutWorker,
+                simulationTimeoutInput
+            }))
             .then((result: ExecutionDetail): void => {
                 if (result.id) {
                     navigate(`/monitoring`)
@@ -188,9 +171,20 @@ const MonitoringStart: () => ReactNode = (): ReactNode => {
 
     const startExecution = async (): Promise<void> => {
         if (!validateExecution(true, true)) return;
-
         await executionMutation
-            .mutateAsync(createExecutionPayload())
+            .mutateAsync(createExecutionPayload({
+                workflow,
+                execParameters,
+                execStartValues,
+                execDefaultValues,
+                executionLabel,
+                executionDescription,
+                simulationStartPoint,
+                simulationEndPoint,
+                simulationDuration,
+                simulationTimeoutWorker,
+                simulationTimeoutInput
+            }))
             .then(async (result: ExecutionDetail): Promise<void> => {
                 if (result.id) {
                     navigate(`/monitoring/${result.id}`)

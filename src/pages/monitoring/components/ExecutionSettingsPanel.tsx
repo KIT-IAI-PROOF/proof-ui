@@ -61,8 +61,14 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
                     <Accordion sx={{background: theme.palette.background.default}}>
                         <AccordionSummary
                             expandIcon={<ExpandMoreIcon/>}
+                            sx={{
+                                "& .MuiAccordionSummary-content": {
+                                    minWidth: 0,
+                                    flexWrap: "wrap",
+                                },
+                            }}
                         >
-                            <Grid size={3}>
+                            <Grid size={{xs: 12, lg: 4}} sx={{minWidth: 0}}>
                                 <Typography
                                     variant={"h3"}
                                 >
@@ -77,13 +83,14 @@ const ExecutionSettingsPanel: ({execution}: IProps) => ReactNode = ({execution}:
                                 </Typography>
                             </Grid>
                             <Grid
-                                size={9}
+                                size={{xs: 12, lg: 8}}
                                 display="flex"
-                                justifyContent="flex-end"
+                                justifyContent={{xs: "flex-start", lg: "flex-end"}}
+                                sx={{minWidth: 0}}
                             >
                                 <Typography
-                                    variant={"h3"} 
-                                    sx={{ fontSize: "1.1rem" }}
+                                    variant={"h3"}
+                                    sx={{fontSize: "1.1rem", overflowWrap: "anywhere"}}
                                 >
                                     ID: {execution?.id}
                                 </Typography>

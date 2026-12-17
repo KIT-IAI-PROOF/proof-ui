@@ -1,4 +1,4 @@
-import {Fragment, ReactNode, useContext, useState} from "react";
+import {Fragment, MouseEvent as ReactMouseEvent, ReactNode, useCallback, useContext, useState} from "react";
 import {Box, Button, ButtonGroup, Paper, Stack, Theme, Tooltip, Typography, useColorScheme, useMediaQuery, useTheme} from "@mui/material";
 import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
 import {Background, BackgroundVariant, ControlButton, Controls, ReactFlow, useReactFlow} from "@xyflow/react";
@@ -26,6 +26,8 @@ import {IWindowContext} from "../../../provider/WindowProvider.tsx";
 import {WindowContext} from "../../../provider/WindowContext.tsx";
 import {v4 as uuidv4} from "uuid";
 import FullscreenIcon from "@mui/icons-material/Fullscreen";
+import NodeContextMenu, {NodeMenuObject} from "./NodeContextMenu.tsx";
+import {createExecutionRestartPayload} from "../../../utils/snapshot.ts";
 
 const MonitorPanel: () => ReactNode = (): ReactNode => {
 
@@ -37,14 +39,22 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
     const {executionId} = useParams();
     const queryClient = useQueryClient();
     const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+    const [nodeMenuObject, setNodeMenuObject] = useState<NodeMenuObject | undefined>(undefined);
     const [deleteExecutionDialogOpen, setDeleteExecutionDialogOpen] = useState<boolean>(false);
 
     const {sessionKey}: IAppContext = useContext<IAppContext>(AppContext);
-
     const {nodes, nodeTypes, edgeTypes, edges, resetEditor} = useContext<IMonitoringContext>(MonitoringContext);
     const {handleOpenWindow} = useContext<IWindowContext>(WindowContext);
 
     const {data: execution}: UseQueryResult<ExecutionDetail, AxiosError> = useQuery(executionQueryOptions(executionId));
+    const onNodeContextMenu: (event: ReactMouseEvent, node: TBlock) => void = useCallback((event: ReactMouseEvent, node: TBlock): void => {
+        event.preventDefault();
+        setNodeMenuObject({
+            id: node.id,
+            executionId: executionId,
+            anchorPosition: {top: event.clientY, left: event.clientX}
+        })
+    }, [executionId])
 
     const executionDeletion: UseMutationResult<boolean, AxiosError, string, void> = useMutation({
         retry: false,
@@ -52,8 +62,6 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
             return await executionService.deleteExecution(executionId, undefined, sessionKey);
         },
         onSuccess: async (): Promise<void> => {
-            // Deactivate the status/value websocket before the detail view unmounts, otherwise the
-            // STOMP client keeps reconnecting and RabbitMQ re-declares the deleted stream queues.
             resetEditor();
             for (const queryKey of INVALIDATION_KEYS[EXECUTIONS_KEY]) await queryClient.invalidateQueries({
                 queryKey: [queryKey],
@@ -88,22 +96,13 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
 
     const restartExecution = async (): Promise<void> => {
         if (!execution) return;
-        const executionToRestart: ExecutionDetail = await executionMutation.mutateAsync({
-            ...execution,
-            id: undefined,
-            startedAt: undefined,
-            stoppedAt: undefined,
-            status: ExecutionDetailStatusEnum.Unknown,
-        });
+        const executionToRestart: ExecutionDetail = await executionMutation.mutateAsync(createExecutionRestartPayload(execution));
         if (executionToRestart.id) {
             navigate(`/monitoring/${executionToRestart.id}`);
             await orchestrationService.startExecution(undefined, executionToRestart.id);
         }
     }
 
-    // An execution that was simply created from the UI (status Unknown) hasn't been started
-    // yet. In that case the inactive RESTART button becomes an active START button that kicks
-    // off the existing execution directly, without creating a new one first.
     return (
         <Fragment>
             <Box{...PAGE_CONTAINER_PADDING}>
@@ -214,11 +213,17 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
                                         nodesFocusable={false}
                                         nodesConnectable={false}
                                         nodesDraggable={false}
+                                        onNodeContextMenu={onNodeContextMenu}
                                         onNodeClick={(_event: any, node: TBlock): void => {
                                             const id: string | undefined = node.data.id;
                                             if (id) handleOpenWindow(id, `block.${id}.execution.${executionId}`, "log")
                                         }}
                                     >
+                                        <NodeContextMenu
+                                            nodeMenuObject={nodeMenuObject}
+                                            setNodeMenuObject={setNodeMenuObject}
+                                            isExecutionSettingsDisabled={!isFinalExecutionState(execution?.status)}
+                                        />
                                         <Background
                                             bgColor={theme.palette.elevated.default}
                                             variant={BackgroundVariant.Dots}

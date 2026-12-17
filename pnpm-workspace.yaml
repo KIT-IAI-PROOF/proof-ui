@@ -1,10 +1,4 @@
 allowBuilds:
-  '@swc/core': false
-
+  '@swc/core': true
 minimumReleaseAgeExclude:
-  - vite@6.4.3
-  - '@webis/proof-config-manager-client@1.5.1-dev3'
-
-overrides:
-  axios: "1.18.1"
-  js-yaml@>=4.0.0 <4.1.1: '>=4.1.1'
+  - '@kit-iai-proof/proof-config-manager-client@1.5.0-dev1'
