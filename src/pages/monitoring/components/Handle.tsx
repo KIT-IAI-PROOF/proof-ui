@@ -125,6 +125,7 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                 <FileNameInput
                                     idKey={`start-${handle.id}`}
                                     value={execStartValues[handle.id!] ?? (handle as any)?.startValue ?? ""}
+                                    label={handle.startValue ? `${t("word.startValue")}: ${handle.startValue}` : undefined}
                                     onChange={(value: string | null): void => {
                                         addExecStartValue(handle.id!, value ?? "")
                                     }}
@@ -142,6 +143,7 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                                 <TextField
                                     type={handle.type === InputDetailTypeEnum.Integer || handle.type === InputDetailTypeEnum.Float ? "number" : "text"}
                                     size={"small"}
+                                    label={handle.startValue ? `${t("word.startValue")}: ${handle.startValue}` : undefined}
                                     required={handle.required}
                                     value={execStartValues[handle.id!] ?? (handle as any)?.startValue ?? ""}
                                     onChange={(event: ChangeEvent<HTMLTextAreaElement | HTMLInputElement>): void => {
@@ -215,6 +217,7 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                             <FileNameInput
                                 idKey={`${handle.id}`}
                                 value={showLeftColumn ? (execDefaultValues[handle.id!] ?? "") : (execParameters[handle.id!] ?? handle.defaultValue ?? "")}
+                                label={handle.defaultValue ? `${t("word.defaultValue")}: ${handle.defaultValue}` : undefined}
                                 onChange={(value: string | null): void => {
                                     if (showLeftColumn) addExecDefaultValue(handle.id!, value ?? "")
                                     else addExecParameter(handle.id!, value ?? "")
@@ -233,7 +236,7 @@ const Handle = ({handle, jsonError, setJsonError, showLeftColumn: showLeftColumn
                             <TextField
                                 type={handle.type === InputDetailTypeEnum.Integer || handle.type === InputDetailTypeEnum.Float ? "number" : "text"}
                                 size={"small"}
-                                label={!showLeftColumn && handle.defaultValue ? `${t("word.defaultValue")}: ${handle.defaultValue}` : undefined}
+                                label={handle.defaultValue ? `${t("word.defaultValue")}: ${handle.defaultValue}` : undefined}
                                 required={handle.required}
                                 value={showLeftColumn ? (execDefaultValues[handle.id!] ?? "") : (execParameters[handle.id!] ?? handle.defaultValue ?? "")}
                                 onChange={(event: ChangeEvent<HTMLTextAreaElement | HTMLInputElement>): void => {
