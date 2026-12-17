@@ -243,8 +243,6 @@ const PreselectedStart: ({workflowId, jsonError, setJsonError}: IProps) => React
 
             if (executionDescription === undefined && lastExecution?.description) updateExecutionDescription(lastExecution.description);
             if (executionLabel === undefined && lastExecution?.label) updateExecutionLabel(lastExecution.label);
-            //if (!executionDescription && lastExecution?.description) updateExecutionDescription(lastExecution.description);
-        //    if (!executionLabel && lastExecution?.label) updateExecutionLabel(lastExecution.label);
             if (simulationStartPoint === undefined && workflow?.stepBasedConfig?.startPoint) updateSimulationStartPoint(String(workflow.stepBasedConfig.startPoint));
             if (simulationEndPoint === undefined && workflow?.stepBasedConfig?.endPoint) updateSimulationEndPoint(String(workflow.stepBasedConfig.endPoint));
             if (simulationDuration === undefined && workflow?.stepBasedConfig?.duration) updateSimulationDuration(String(workflow.stepBasedConfig.duration));
