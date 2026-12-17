@@ -1,4 +1,4 @@
-import React, {ReactNode, SyntheticEvent} from "react";
+import React, {ReactNode, SyntheticEvent, useEffect, useRef} from "react";
 import {Autocomplete, AutocompleteRenderInputParams, Stack, TextField, Theme, Typography, useTheme} from "@mui/material";
 import {useQuery} from "@tanstack/react-query";
 import {fileService} from "../../services/instances.ts";
@@ -28,6 +28,11 @@ interface IProps {
 const FileNameInput = ({idKey, value, onChange, label, disabled = false, required = false, error = false, helperText, onFileUploaded}: IProps): ReactNode => {
 
     const theme: Theme = useTheme();
+    const pendingText = useRef<string>(value);
+
+    useEffect(() => {
+        pendingText.current = value;
+    }, [value]);
 
     const {data: files} = useQuery({
         queryKey: ['files'],
@@ -49,10 +54,16 @@ const FileNameInput = ({idKey, value, onChange, label, disabled = false, require
                 onChange={(_event: SyntheticEvent<Element, Event>, newValue: string | null): void => {
                     onChange(newValue);
                 }}
+                onInputChange={(_event: SyntheticEvent<Element, Event>, newInputValue: string): void => {
+                    pendingText.current = newInputValue;
+                }}
                 renderInput={(params: AutocompleteRenderInputParams) =>
                     <TextField
                         label={label}
                         {...params}
+                        onBlur={(): void => {
+                            if (pendingText.current !== value) onChange(pendingText.current);
+                        }}
                         disabled={disabled}
                         required={required}
                         error={error}
