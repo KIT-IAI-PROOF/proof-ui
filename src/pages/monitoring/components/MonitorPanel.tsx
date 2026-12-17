@@ -27,6 +27,7 @@ import {WindowContext} from "../../../provider/WindowContext.tsx";
 import {v4 as uuidv4} from "uuid";
 import FullscreenIcon from "@mui/icons-material/Fullscreen";
 import NodeContextMenu, {NodeMenuObject} from "./NodeContextMenu.tsx";
+import {createExecutionRestartPayload} from "../../../utils/snapshot.ts";
 
 const MonitorPanel: () => ReactNode = (): ReactNode => {
 
@@ -95,13 +96,7 @@ const MonitorPanel: () => ReactNode = (): ReactNode => {
 
     const restartExecution = async (): Promise<void> => {
         if (!execution) return;
-        const executionToRestart: ExecutionDetail = await executionMutation.mutateAsync({
-            ...execution,
-            id: undefined,
-            startedAt: undefined,
-            stoppedAt: undefined,
-            status: ExecutionDetailStatusEnum.Unknown,
-        });
+        const executionToRestart: ExecutionDetail = await executionMutation.mutateAsync(createExecutionRestartPayload(execution));
         if (executionToRestart.id) {
             navigate(`/monitoring/${executionToRestart.id}`);
             await orchestrationService.startExecution(undefined, executionToRestart.id);

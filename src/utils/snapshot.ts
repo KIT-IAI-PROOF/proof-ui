@@ -1,5 +1,5 @@
-import type {WorkflowDetail} from "@kit-iai-proof/proof-config-manager-client";
-import {WorkflowDetailWorkflowKindEnum} from "@kit-iai-proof/proof-config-manager-client";
+import type {ExecutionDetail, WorkflowDetail} from "@kit-iai-proof/proof-config-manager-client";
+import {ExecutionDetailStatusEnum, WorkflowDetailWorkflowKindEnum} from "@kit-iai-proof/proof-config-manager-client";
 import {v4 as uuidv4} from "uuid";
 
 export interface ExecutionWorkflowOverrides {
@@ -13,6 +13,20 @@ export interface ExecutionWorkflowOverrides {
 export interface ExecutionWorkflowSnapshot {
     workflow: WorkflowDetail;
     inputIds: Map<string, string>;
+}
+
+interface CreateExecutionPayloadOptions {
+    workflow?: WorkflowDetail;
+    execParameters: { [key: string]: string };
+    execStartValues: { [key: string]: string };
+    execDefaultValues: { [key: string]: string };
+    executionLabel: string | undefined;
+    executionDescription: string | undefined;
+    simulationStartPoint: string | undefined;
+    simulationEndPoint: string | undefined;
+    simulationDuration: string | undefined;
+    simulationTimeoutWorker: string | undefined;
+    simulationTimeoutInput: string | undefined;
 }
 
 interface EntityWithId {
@@ -84,6 +98,59 @@ export const createExecutionWorkflowSnapshotWithInputIds: (workflow: WorkflowDet
         }))
     };
     return {workflow: snapshot, inputIds};
+};
+
+export const createExecutionPayload: (options: CreateExecutionPayloadOptions) => ExecutionDetail = ({
+    workflow,
+    execParameters,
+    execStartValues,
+    execDefaultValues,
+    executionLabel,
+    executionDescription,
+    simulationStartPoint,
+    simulationEndPoint,
+    simulationDuration,
+    simulationTimeoutWorker,
+    simulationTimeoutInput
+}: CreateExecutionPayloadOptions): ExecutionDetail => {
+    const workflowSnapshot = workflow ? createExecutionWorkflowSnapshotWithInputIds(workflow, {
+        startPoint: simulationStartPoint !== undefined ? Number(simulationStartPoint) : undefined,
+        endPoint: simulationEndPoint !== undefined ? Number(simulationEndPoint) : undefined,
+        duration: simulationDuration !== undefined ? Number(simulationDuration) : undefined,
+        workerTimeout: simulationTimeoutWorker !== undefined ? Number(simulationTimeoutWorker) : undefined,
+        inputTimeout: simulationTimeoutInput !== undefined ? Number(simulationTimeoutInput) : undefined
+    }) : undefined;
+    const workflowWithSimConfig: WorkflowDetail | undefined = workflowSnapshot?.workflow;
+
+    return {
+        options: {
+            override: false,
+            manual: false
+        },
+        workflow: workflowWithSimConfig,
+        execParameters: remapInputValues(execParameters, workflowSnapshot?.inputIds),
+        label: executionLabel,
+        description: executionDescription,
+        status: ExecutionDetailStatusEnum.Unknown,
+        ...(execStartValues && Object.keys(execStartValues).length > 0 && {execStartValues: remapInputValues(execStartValues, workflowSnapshot?.inputIds)}),
+        ...(execDefaultValues && Object.keys(execDefaultValues).length > 0 && {execDefaultValues: remapInputValues(execDefaultValues, workflowSnapshot?.inputIds)})
+    };
+};
+
+export const createExecutionRestartPayload: (execution: ExecutionDetail) => ExecutionDetail = (execution: ExecutionDetail): ExecutionDetail => {
+    const workflowSnapshot = execution.workflow ? createExecutionWorkflowSnapshotWithInputIds(execution.workflow) : undefined;
+
+    return {
+        ...execution,
+        id: undefined,
+        startedAt: undefined,
+        stoppedAt: undefined,
+        status: ExecutionDetailStatusEnum.Unknown,
+        workflow: workflowSnapshot?.workflow,
+        ...(execution.execParameters && {execParameters: remapInputValues(execution.execParameters, workflowSnapshot?.inputIds)}),
+        ...(execution.execStartValues && {execStartValues: remapInputValues(execution.execStartValues, workflowSnapshot?.inputIds)}),
+        ...(execution.execDefaultValues && {execDefaultValues: remapInputValues(execution.execDefaultValues, workflowSnapshot?.inputIds)})
+    };
 };
 
 export const remapInputValues: (values: { [key: string]: string }, inputIds?: Map<string, string>) => { [key: string]: string } = (values: { [key: string]: string }, inputIds?: Map<string, string>): {
